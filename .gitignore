@@ -1,5 +1,20 @@
-.gradle/
+# 依赖与构建产物
+node_modules/
+dist/
+unpackage/
 build/
-app/build/
-local.properties
-*.iml
+.npm-cache/
+.tmp/
+.DS_Store
+*.log
+
+# 打出来的安装包与签名（可重新生成）
+*.apk
+*.idsig
+.tools/taoqi-release.jks
+
+# 本地工具链与下载包（体积大，可重新下载）
+.tools/jdk/
+.tools/bt/
+.tools/platform/
+.tools/dl/

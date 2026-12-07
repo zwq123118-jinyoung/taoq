@@ -1,0 +1,18 @@
+{
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "桃气记账",
+        "navigationStyle": "custom",
+        "backgroundColor": "#fff8fa"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "桃气记账",
+    "navigationBarBackgroundColor": "#fff8fa",
+    "backgroundColor": "#fff8fa"
+  }
+}

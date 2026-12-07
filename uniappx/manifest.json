@@ -1,0 +1,37 @@
+{
+  "name": "桃气记账",
+  "appid": "",
+  "description": "本地记账，数据只存在手机里：支出、收入、退款、自定义分类、导出导入备份。",
+  "versionName": "1.0.0",
+  "versionCode": 100,
+  "locale": "zh-Hans",
+  "uni-app-x": {},
+  "app": {
+    "defaultAppTheme": "light",
+    "distribute": {
+      "android": {
+        "minSdkVersion": 21,
+        "targetSdkVersion": 34,
+        "permissions": []
+      },
+      "icons": {
+        "android": {
+          "hdpi": "static/icons/icon-72.png",
+          "xhdpi": "static/icons/icon-96.png",
+          "xxhdpi": "static/icons/icon-144.png",
+          "xxxhdpi": "static/icons/icon-192.png"
+        }
+      }
+    }
+  },
+  "web": {
+    "title": "桃气记账"
+  },
+  "mp-weixin": {
+    "appid": "",
+    "setting": {
+      "urlCheck": false
+    }
+  },
+  "vueVersion": "3"
+}

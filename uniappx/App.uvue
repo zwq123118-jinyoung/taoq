@@ -1,0 +1,37 @@
+<script>
+	export default {
+		onLaunch: function () {
+			console.log('桃气记账启动')
+		},
+		onShow: function () {
+			console.log('桃气记账显示')
+		},
+		onHide: function () {
+			console.log('桃气记账隐藏')
+		}
+	}
+</script>
+
+<style>
+	/* 全局只有几个布局助手类，页面自己的样式都写在页面里 */
+	.row {
+		flex-direction: row;
+	}
+
+	.col {
+		flex-direction: column;
+	}
+
+	.grow {
+		flex: 1;
+	}
+
+	.mid {
+		align-items: center;
+	}
+
+	.midc {
+		align-items: center;
+		justify-content: center;
+	}
+</style>

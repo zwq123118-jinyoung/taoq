@@ -1,0 +1,1725 @@
+<template>
+	<view class="root">
+		<scroll-view class="scroll" :scroll-y="true">
+			<!-- 头部 -->
+			<view class="hero">
+				<view class="logo">
+					<image class="logo-img" src="/static/icons/ic-peach-none.png" mode="aspectFit" />
+				</view>
+				<view class="hero-mid">
+					<text class="h1">桃气记账</text>
+					<text class="tagline">把每一笔小日子，都记得清清楚楚</text>
+				</view>
+				<view class="pill">
+					<text class="pill-txt">{{ todayText }}</text>
+				</view>
+			</view>
+
+			<!-- 本月结余 -->
+			<view class="balance">
+				<view class="balance-deco"></view>
+				<image class="balance-peach" src="/static/icons/ic-peach-none.png" mode="aspectFit" />
+				<text class="balance-label">本月结余</text>
+				<text class="balance-value">{{ fmt(summary.balance) }}</text>
+				<view class="balance-stats">
+					<view class="stat">
+						<text class="stat-label">本月收入</text>
+						<text class="stat-value">{{ fmt(summary.income) }}</text>
+					</view>
+					<view class="stat-gap"></view>
+					<view class="stat">
+						<text class="stat-label">{{ summary.refund > 0 ? '支出（已扣退款）' : '本月支出' }}</text>
+						<text class="stat-value">{{ fmt(summary.expense) }}</text>
+					</view>
+				</view>
+			</view>
+
+			<!-- 记账入口 -->
+			<view class="quick">
+				<view class="quick-btn quick-btn-a" @click="openSheet('expense')">
+					<view class="quick-ico ico-expense">
+						<image class="quick-ico-img" src="/static/icons/ic-bag-green.png" mode="aspectFit" />
+					</view>
+					<text class="quick-txt">记支出</text>
+				</view>
+				<view class="quick-btn quick-btn-b" @click="openSheet('income')">
+					<view class="quick-ico ico-income">
+						<image class="quick-ico-img" src="/static/icons/ic-wallet-amber.png" mode="aspectFit" />
+					</view>
+					<text class="quick-txt">记收入</text>
+				</view>
+				<view class="quick-gap"></view>
+				<view class="quick-btn quick-btn-c" @click="openSheet('refund')">
+					<view class="quick-ico ico-refund">
+						<image class="quick-ico-img" src="/static/icons/ic-refund-blue.png" mode="aspectFit" />
+					</view>
+					<text class="quick-txt">记退款</text>
+				</view>
+			</view>
+
+			<!-- 明细 -->
+			<view class="card">
+				<view class="card-head">
+					<view class="bar"></view>
+					<text class="card-title">收支明细</text>
+					<view class="card-gap"></view>
+					<view class="pill-btn" @click="openPicker('month')">
+						<text class="pill-btn-txt">{{ month }}</text>
+						<image class="chev-img" src="/static/icons/ic-chevron-muted.png" mode="aspectFit" />
+					</view>
+				</view>
+
+				<view class="chips">
+					<view v-for="f in filterTabs" :key="f.key" class="chip"
+						:class="'chip' + (filter == f.key ? ' chip-on' : '')" @click="setFilter(f.key)">
+						<text class="chip-txt" :class="'chip-txt' + (filter == f.key ? ' chip-txt-on' : '')">{{ f.label }}</text>
+					</view>
+				</view>
+
+				<view class="list">
+					<view v-for="(row, idx) in rows" :key="row.entry.id" class="row-item"
+						:class="'row-item' + (idx < rows.length - 1 ? ' row-line' : '')">
+						<view class="row-ico" :class="'row-ico ico-' + row.entry.type">
+							<image class="row-ico-img" :src="iconPath(row.entry.category, iconColorOf(row.entry.type))"
+								mode="aspectFit" />
+						</view>
+						<view class="row-mid">
+							<text class="row-title">{{ row.title }}</text>
+							<text class="row-sub">{{ row.sub }}</text>
+						</view>
+						<view class="row-side">
+							<text class="row-amount"
+								:class="'row-amount' + (row.entry.type == 'income' ? ' amt-in' : (row.entry.type == 'refund' ? ' amt-back' : ' amt-out'))">{{ fmtSigned(row.entry.cents, row.entry.type) }}</text>
+							<view class="del" @click.stop="askDelete(row.entry)">
+								<image class="del-img" src="/static/icons/ic-trash-soft.png" mode="aspectFit" />
+							</view>
+						</view>
+					</view>
+
+					<view v-if="rows.length == 0" class="empty">
+						<image class="empty-img" src="/static/icons/ic-peach-none.png" mode="aspectFit" />
+						<text class="empty-title">{{ monthCount == 0 ? '这个月还没有记录' : '这个筛选下没有记录' }}</text>
+						<text class="empty-sub">点上面的按钮记下第一笔吧</text>
+					</view>
+				</view>
+			</view>
+
+			<!-- 备份 -->
+			<view class="card">
+				<view class="card-head">
+					<view class="bar"></view>
+					<text class="card-title">数据与备份</text>
+					<view class="card-gap"></view>
+					<view class="ghost" @click="doExport">
+						<image class="ghost-ico" src="/static/icons/ic-download-deep.png" mode="aspectFit" />
+						<text class="ghost-txt">导出</text>
+					</view>
+					<view class="ghost" @click="doImport">
+						<image class="ghost-ico" src="/static/icons/ic-upload-deep.png" mode="aspectFit" />
+						<text class="ghost-txt">导入</text>
+					</view>
+				</view>
+				<text class="note">{{ '账目保存在' + backend + '，不会自动上传。建议定期「导出」保存 JSON 备份；换手机或清理数据前先备份一次。' }}</text>
+			</view>
+
+			<text class="foot">小提示：金额按「分」保存，显示两位小数；退款需要关联原支出，累计退款不能超过原支出金额。</text>
+		</scroll-view>
+
+		<!-- 记账面板 -->
+		<view v-if="showSheet" class="mask" @click="closeSheet"></view>
+		<view v-if="showSheet" class="sheet">
+			<view class="handle"></view>
+			<view class="sheet-head">
+				<text class="sheet-title">{{ formTitle }}</text>
+				<view class="close" @click="closeSheet">
+					<image class="close-img" src="/static/icons/ic-close-soft.png" mode="aspectFit" />
+				</view>
+			</view>
+
+			<scroll-view class="sheet-body" :scroll-y="true">
+				<view class="seg">
+					<view class="seg-item" :class="'seg-item' + (formType == 'expense' ? ' seg-on' : '')"
+						@click="setType('expense')">
+						<text class="seg-txt" :class="'seg-txt' + (formType == 'expense' ? ' seg-txt-on' : '')">支出</text>
+					</view>
+					<view class="seg-item" :class="'seg-item' + (formType == 'income' ? ' seg-on' : '')"
+						@click="setType('income')">
+						<text class="seg-txt" :class="'seg-txt' + (formType == 'income' ? ' seg-txt-on' : '')">收入</text>
+					</view>
+					<view class="seg-item" :class="'seg-item' + (formType == 'refund' ? ' seg-on' : '')"
+						@click="setType('refund')">
+						<text class="seg-txt" :class="'seg-txt' + (formType == 'refund' ? ' seg-txt-on' : '')">退款</text>
+					</view>
+				</view>
+
+				<view class="amount-field">
+					<text class="yuan">¥</text>
+					<input class="amount-input" type="digit" v-model="amountText" placeholder="0.00"
+						placeholder-style="color:#c9b2ba" />
+					<text class="unit">元</text>
+				</view>
+
+				<view v-if="formType == 'refund'">
+					<text class="field-label">关联原支出</text>
+					<view class="dd-btn" @click="openPicker('refund')">
+						<text class="dd-text">{{ refundText }}</text>
+						<image class="chev-img" src="/static/icons/ic-chevron-muted.png" mode="aspectFit" />
+					</view>
+				</view>
+
+				<text class="field-label">分类</text>
+				<view class="cats">
+					<view v-for="c in catList" :key="c" class="cat"
+						:class="'cat' + (curCat == c ? ' cat-on' : '')" @click="pickCat(c)">
+						<image class="cat-img" :src="iconPath(c, curCat == c ? 'pink' : 'soft')" mode="aspectFit" />
+						<text class="cat-name" :class="'cat-name' + (curCat == c ? ' cat-name-on' : '')">{{ c }}</text>
+					</view>
+				</view>
+
+				<view v-if="isOtherCat(curCat)" class="custom-wrap">
+					<image class="pencil-img" src="/static/icons/ic-pencil-pink.png" mode="aspectFit" />
+					<input class="custom-input" v-model="customName" :maxlength="8"
+						placeholder="写一个自己的分类，比如奶茶、宠物" placeholder-style="color:#c9b2ba" />
+				</view>
+
+				<text class="field-label">日期</text>
+				<view class="dd-btn" @click="openPicker('date')">
+					<image class="dd-ico" src="/static/icons/ic-calendar-muted.png" mode="aspectFit" />
+					<text class="dd-text">{{ dateText }}</text>
+					<image class="chev-img" src="/static/icons/ic-chevron-muted.png" mode="aspectFit" />
+				</view>
+
+				<text class="field-label">备注（选填）</text>
+				<input class="text-input" v-model="memo" :maxlength="20" placeholder="例如：早餐、地铁、工资到账"
+					placeholder-style="color:#c9b2ba" />
+
+				<view class="save" @click="saveEntry">
+					<image class="save-ico" src="/static/icons/ic-check-white.png" mode="aspectFit" />
+					<text class="save-txt">保存这笔账</text>
+				</view>
+			</scroll-view>
+		</view>
+
+		<!-- 选择器 / 日历 -->
+		<view v-if="pickerKind != ''" class="mask" @click="closePicker"></view>
+		<view v-if="pickerKind != ''" class="picker">
+			<view class="sheet-head">
+				<text class="sheet-title">{{ pickerTitle }}</text>
+				<view class="close" @click="closePicker">
+					<image class="close-img" src="/static/icons/ic-close-soft.png" mode="aspectFit" />
+				</view>
+			</view>
+
+			<view v-if="pickerKind != 'date'" class="search">
+				<image class="search-ico-img" src="/static/icons/ic-search-muted.png" mode="aspectFit" />
+				<input class="search-input" v-model="pickerSearch" placeholder="输入关键词筛选"
+					placeholder-style="color:#c9b2ba" />
+			</view>
+
+			<scroll-view v-if="pickerKind != 'date'" class="pick-scroll" :scroll-y="true">
+				<view v-for="it in pickerItems" :key="it.key" class="dd-item"
+					:class="'dd-item' + (it.on ? ' dd-item-on' : '')" @click="pickItem(it.key)">
+					<text class="dd-item-txt" :class="'dd-item-txt' + (it.on ? ' dd-item-txt-on' : '')">{{ it.label }}</text>
+				</view>
+				<view v-if="pickerItems.length == 0" class="dd-empty">
+					<text class="dd-empty-txt">{{ pickerEmpty }}</text>
+				</view>
+			</scroll-view>
+
+			<view v-else class="cal">
+				<view class="cal-head">
+					<view class="cal-nav" @click="calShift(-1)">
+						<text class="cal-nav-txt">‹</text>
+					</view>
+					<text class="cal-title">{{ calYear + ' 年 ' + (calMonth + 1) + ' 月' }}</text>
+					<view class="cal-nav" @click="calShift(1)">
+						<text class="cal-nav-txt">›</text>
+					</view>
+				</view>
+				<view class="cal-week">
+					<text v-for="w in weekLabels" :key="w" class="cal-week-txt">{{ w }}</text>
+				</view>
+				<view class="cal-grid">
+					<view v-for="c in calCells" :key="c.key" class="cal-cell" :class="c.cls" @click="pickDay(c)">
+						<text class="cal-cell-txt" :class="c.txtCls">{{ c.label }}</text>
+					</view>
+				</view>
+				<view class="cal-quick">
+					<view class="quick-chip" @click="pickDayOffset(0)">
+						<text class="quick-chip-txt">今天</text>
+					</view>
+					<view class="quick-chip" @click="pickDayOffset(1)">
+						<text class="quick-chip-txt">昨天</text>
+					</view>
+					<view class="quick-chip-gap"></view>
+					<view class="quick-chip" @click="pickDayOffset(2)">
+						<text class="quick-chip-txt">前天</text>
+					</view>
+				</view>
+			</view>
+		</view>
+
+		<!-- toast -->
+		<view v-if="toastMsg != ''" class="toast">
+			<text class="toast-txt">{{ toastMsg }}</text>
+		</view>
+	</view>
+</template>
+
+<script setup lang="uts">
+	import { ref, computed } from 'vue'
+	import {
+		Entry,
+		summarize,
+		listByMonth,
+		catsOf,
+		iconOf,
+	iconColorOf,
+	iconPath,
+		isOtherCat,
+		fmt,
+		fmtSigned,
+		toCents,
+		dateNow,
+		monthNow,
+		pad2,
+		shiftDay,
+		typeLabel,
+		refundedOf,
+		refundableOf,
+		TYPE_EXPENSE,
+		TYPE_INCOME,
+		TYPE_REFUND,
+		FILTER_ALL
+	} from '../../utils/ledger.uts'
+	import {
+		loadEntries,
+		addEntry,
+		removeEntry,
+		newEntry,
+		backendName,
+		loadCustomCats,
+		rememberCustom,
+		CustomCats
+	} from '../../utils/db.uts'
+	import { exportToClipboard, importFromClipboard } from '../../utils/backup.uts'
+
+	type Row = {
+		entry: Entry
+		title: string
+		sub: string
+	}
+
+	type Tab = {
+		key: string
+		label: string
+	}
+
+	type Item = {
+		key: string
+		label: string
+		on: boolean
+	}
+
+	type Cell = {
+		key: string
+		label: string
+		day: number
+		on: boolean
+		other: boolean
+		cls: string
+		txtCls: string
+	}
+
+	/* ---------------- 状态 ---------------- */
+
+	const entries = ref<Entry[]>([])
+	const month = ref<string>(monthNow())
+	const filter = ref<string>(FILTER_ALL)
+	const backend = ref<string>(backendName())
+	const customCats = ref<CustomCats>(loadCustomCats())
+
+	const showSheet = ref<boolean>(false)
+	const formType = ref<string>(TYPE_EXPENSE)
+	const amountText = ref<string>('')
+	const memo = ref<string>('')
+	const chosenDate = ref<string>(dateNow())
+	const customName = ref<string>('')
+	const catExpense = ref<string>('餐饮')
+	const catIncome = ref<string>('工资')
+	const catRefund = ref<string>('购物退款')
+	const chosenRefund = ref<string>('')
+
+	const pickerKind = ref<string>('')
+	const pickerSearch = ref<string>('')
+	const calYear = ref<number>(2026)
+	const calMonth = ref<number>(0)
+
+	const toastMsg = ref<string>('')
+
+	const filterTabs: Tab[] = [
+		{ key: FILTER_ALL, label: '全部' } as Tab,
+		{ key: 'expense', label: '支出' } as Tab,
+		{ key: 'income', label: '收入' } as Tab,
+		{ key: 'refund', label: '退款' } as Tab
+	]
+
+	const weekLabels: string[] = ['一', '二', '三', '四', '五', '六', '日']
+
+	/* ---------------- 计算 ---------------- */
+
+	const todayText = computed(() => dateNow())
+
+	const summary = computed(() => summarize(entries.value, month.value))
+
+	const monthCount = computed(() => {
+		let n = 0
+		for (let i = 0; i < entries.value.length; i++) {
+			if (entries.value[i].date.substring(0, 7) == month.value) n++
+		}
+		return n
+	})
+
+	const rows = computed(() => {
+		const out: Row[] = []
+		const list = listByMonth(entries.value, month.value, filter.value)
+		for (let i = 0; i < list.length; i++) {
+			const e = list[i]
+			let title = e.category
+			if (e.memo.length > 0) title = e.category + ' · ' + e.memo
+			let sub = e.date + ' · ' + typeLabel(e.type)
+			if (e.type == TYPE_REFUND) {
+				sub = sub + ' · 已退回到原支出'
+			} else if (e.type == TYPE_EXPENSE) {
+				const back = refundedOf(entries.value, e.id)
+				if (back > 0) sub = sub + ' · 已退 ' + fmt(back)
+			}
+			out.push({ entry: e, title: title, sub: sub } as Row)
+		}
+		return out
+	})
+
+	const catList = computed(() => {
+		const base = catsOf(formType.value)
+		const out: string[] = []
+		for (let i = 0; i < base.length; i++) out.push(base[i])
+
+		const remembered: string[] = []
+		for (let i = 0; i < entries.value.length; i++) {
+			const e = entries.value[i]
+			if (e.type != formType.value) continue
+			if (base.indexOf(e.category) >= 0) continue
+			if (remembered.indexOf(e.category) < 0) remembered.push(e.category)
+		}
+
+		const cats = customCats.value
+		let saved: string[] = cats.expense
+		if (formType.value == TYPE_INCOME) saved = cats.income
+		if (formType.value == TYPE_REFUND) saved = cats.refund
+		for (let i = 0; i < saved.length; i++) {
+			if (remembered.indexOf(saved[i]) < 0) remembered.push(saved[i])
+		}
+
+		for (let i = 0; i < remembered.length; i++) out.push(remembered[i])
+		return out
+	})
+
+	const curCat = computed(() => {
+		if (formType.value == TYPE_INCOME) return catIncome.value
+		if (formType.value == TYPE_REFUND) return catRefund.value
+		return catExpense.value
+	})
+
+	const formTitle = computed(() => {
+		if (formType.value == TYPE_INCOME) return '记一笔收入'
+		if (formType.value == TYPE_REFUND) return '登记一笔退款'
+		return '记一笔支出'
+	})
+
+	const dateText = computed(() => chosenDate.value.split('-').join('/'))
+
+	const refundTargets = computed(() => {
+		const out: Entry[] = []
+		const all = entries.value
+		for (let i = 0; i < all.length; i++) {
+			const e = all[i]
+			if (e.type != TYPE_EXPENSE) continue
+			if (refundableOf(all, e) <= 0) continue
+			out.push(e)
+		}
+		out.sort((a: Entry, b: Entry): number => (a.date < b.date ? 1 : -1))
+		return out
+	})
+
+	function labelOfExpense(e: Entry): string {
+		const back = refundedOf(entries.value, e.id)
+		let s = e.date + ' · ' + e.category
+		if (e.memo.length > 0) s = s + ' ' + e.memo
+		return s + ' · ' + fmt(e.cents) + '（已退 ' + fmt(back) + '）'
+	}
+
+	const refundText = computed(() => {
+		if (chosenRefund.value.length == 0) return '选择要退的那笔支出'
+		const all = entries.value
+		for (let i = 0; i < all.length; i++) {
+			if (all[i].id == chosenRefund.value) return labelOfExpense(all[i])
+		}
+		return '选择要退的那笔支出'
+	})
+
+	const pickerTitle = computed(() => {
+		if (pickerKind.value == 'month') return '选择月份'
+		if (pickerKind.value == 'refund') return '选择要退的支出'
+		return '选择日期'
+	})
+
+	const pickerEmpty = computed(() => {
+		if (pickerKind.value == 'refund') return pickerSearch.value.length > 0 ? '没搜到，换个词试试' : '暂时没有可退款的支出'
+		return '没有匹配的月份'
+	})
+
+	const pickerItems = computed(() => {
+		const out: Item[] = []
+		const keyword = pickerSearch.value.trim()
+
+		if (pickerKind.value == 'month') {
+			const months: string[] = []
+			for (let i = 0; i < entries.value.length; i++) {
+				const m = entries.value[i].date.substring(0, 7)
+				if (months.indexOf(m) < 0) months.push(m)
+			}
+			if (months.indexOf(monthNow()) < 0) months.push(monthNow())
+			months.sort((a: string, b: string): number => (a < b ? 1 : -1))
+			for (let i = 0; i < months.length; i++) {
+				if (keyword.length > 0 && months[i].indexOf(keyword) < 0) continue
+				out.push({ key: months[i], label: months[i], on: months[i] == month.value } as Item)
+			}
+			return out
+		}
+
+		if (pickerKind.value == 'refund') {
+			const targets = refundTargets.value
+			for (let i = 0; i < targets.length; i++) {
+				const e = targets[i]
+				const label = labelOfExpense(e)
+				if (keyword.length > 0) {
+					const hay = e.category + ' ' + e.memo + ' ' + fmt(e.cents) + ' ' + e.date
+					if (hay.indexOf(keyword) < 0) continue
+				}
+				out.push({ key: e.id, label: label, on: e.id == chosenRefund.value } as Item)
+			}
+			return out
+		}
+
+		return out
+	})
+
+	const calCells = computed(() => {
+		const out: Cell[] = []
+		const year = calYear.value
+		const m = calMonth.value
+		const first = new Date(year, m, 1)
+		const lead = (first.getDay() + 6) % 7
+		const daysInMonth = new Date(year, m + 1, 0).getDate()
+		const daysInPrev = new Date(year, m, 0).getDate()
+		const todayStr = dateNow()
+
+		let i = 0
+		while (i < lead) {
+			const day = daysInPrev - lead + 1 + i
+			out.push({
+				key: 'p' + i.toString(),
+				label: day.toString(),
+				day: day,
+				on: false,
+				other: true,
+				cls: 'cal-cell cal-other',
+				txtCls: 'cal-cell-txt cal-cell-txt-other'
+			} as Cell)
+			i++
+		}
+
+		for (let day = 1; day <= daysInMonth; day++) {
+			const dateStr = year.toString() + '-' + pad2(m + 1) + '-' + pad2(day)
+			const isOn = dateStr == chosenDate.value
+			let cls = 'cal-cell'
+			if (dateStr == todayStr) cls = cls + ' cal-today'
+			if (isOn) cls = cls + ' cal-on'
+			const txtCls = isOn ? 'cal-cell-txt cal-cell-txt-on' : 'cal-cell-txt'
+			out.push({
+				key: 'd' + day.toString(),
+				label: day.toString(),
+				day: day,
+				on: isOn,
+				other: false,
+				cls: cls,
+				txtCls: txtCls
+			} as Cell)
+		}
+
+		const rest = 7 * 6 - out.length
+		for (let k = 1; k <= rest; k++) {
+			out.push({
+				key: 'n' + k.toString(),
+				label: k.toString(),
+				day: k,
+				on: false,
+				other: true,
+				cls: 'cal-cell cal-other',
+				txtCls: 'cal-cell-txt cal-cell-txt-other'
+			} as Cell)
+		}
+
+		return out
+	})
+
+	/* ---------------- 通用 ---------------- */
+
+	function refresh() {
+		entries.value = loadEntries()
+	}
+
+	function toast(msg: string) {
+		toastMsg.value = msg
+		setTimeout(() => {
+			toastMsg.value = ''
+		}, 1800)
+	}
+
+	function setFilter(key: string) {
+		filter.value = key
+	}
+
+	/* ---------------- 记账面板 ---------------- */
+
+	function openSheet(type: string) {
+		formType.value = type
+		amountText.value = ''
+		memo.value = ''
+		customName.value = ''
+		chosenDate.value = dateNow()
+		chosenRefund.value = ''
+		pickerKind.value = ''
+		showSheet.value = true
+	}
+
+	function closeSheet() {
+		pickerKind.value = ''
+		showSheet.value = false
+	}
+
+	function setType(type: string) {
+		formType.value = type
+		customName.value = ''
+	}
+
+	function pickCat(cat: string) {
+		if (formType.value == TYPE_INCOME) {
+			catIncome.value = cat
+		} else if (formType.value == TYPE_REFUND) {
+			catRefund.value = cat
+		} else {
+			catExpense.value = cat
+		}
+		if (!isOtherCat(cat)) customName.value = ''
+	}
+
+	function saveEntry() {
+		const cents = toCents(amountText.value)
+		if (cents <= 0) {
+			toast('请输入大于 0 的金额')
+			return
+		}
+
+		let category = curCat.value
+		if (isOtherCat(category) && customName.value.trim().length > 0) {
+			category = customName.value.trim()
+			rememberCustom(formType.value, category)
+			customCats.value = loadCustomCats()
+			if (formType.value == TYPE_INCOME) {
+				catIncome.value = category
+			} else if (formType.value == TYPE_REFUND) {
+				catRefund.value = category
+			} else {
+				catExpense.value = category
+			}
+			customName.value = ''
+		}
+
+		let refundFor = ''
+		if (formType.value == TYPE_REFUND) {
+			if (chosenRefund.value.length == 0) {
+				toast('先选一下要退哪笔支出')
+				return
+			}
+			let target: Entry | null = null
+			for (let i = 0; i < entries.value.length; i++) {
+				if (entries.value[i].id == chosenRefund.value) {
+					target = entries.value[i]
+					break
+				}
+			}
+			if (target == null) {
+				toast('这笔支出找不到了，重新选一下')
+				return
+			}
+			const left = refundableOf(entries.value, target)
+			if (cents > left) {
+				toast('退款超过这笔支出尚未退回的 ' + fmt(left))
+				return
+			}
+			refundFor = target.id
+		}
+
+		const e = newEntry(formType.value, cents, category, chosenDate.value, memo.value.trim(), refundFor)
+		addEntry(e)
+		refresh()
+		month.value = e.date.substring(0, 7)
+		showSheet.value = false
+		toast('已保存，金额精确到分')
+	}
+
+	function askDelete(entry: Entry) {
+		let msg = '确定删除这条记录吗？'
+		let extra = 0
+		for (let i = 0; i < entries.value.length; i++) {
+			if (entries.value[i].refund_for == entry.id) extra++
+		}
+		if (extra > 0) {
+			msg = '确定删除这条记录吗？\n这笔支出关联了 ' + extra.toString() + ' 条退款，会一并删除，避免账目失真。'
+		}
+		uni.showModal({
+			title: '删除记录',
+			content: msg,
+			confirmText: '删除',
+			cancelText: '再想想',
+			success: (res) => {
+				if (res.confirm) {
+					removeEntry(entry.id)
+					refresh()
+					toast('已删除')
+				}
+			}
+		})
+	}
+
+	/* ---------------- 选择器 ---------------- */
+
+	function openPicker(kind: string) {
+		pickerKind.value = kind
+		pickerSearch.value = ''
+		if (kind == 'date') {
+			const parts = chosenDate.value.split('-')
+			calYear.value = parseInt(parts[0])
+			calMonth.value = parseInt(parts[1]) - 1
+		}
+	}
+
+	function closePicker() {
+		pickerKind.value = ''
+		pickerSearch.value = ''
+	}
+
+	function pickItem(key: string) {
+		if (pickerKind.value == 'month') {
+			month.value = key
+		} else if (pickerKind.value == 'refund') {
+			chosenRefund.value = key
+		}
+		closePicker()
+	}
+
+	function calShift(delta: number) {
+		let y = calYear.value
+		let m = calMonth.value + delta
+		if (m < 0) {
+			m = 11
+			y--
+		}
+		if (m > 11) {
+			m = 0
+			y++
+		}
+		calYear.value = y
+		calMonth.value = m
+	}
+
+	function pickDay(cell: Cell) {
+		if (cell.other) return
+		chosenDate.value = calYear.value.toString() + '-' + pad2(calMonth.value + 1) + '-' + pad2(cell.day)
+		closePicker()
+	}
+
+	function pickDayOffset(back: number) {
+		chosenDate.value = shiftDay(dateNow(), -back)
+		closePicker()
+	}
+
+	/* ---------------- 备份 ---------------- */
+
+	function doExport() {
+		exportToClipboard((ok: boolean, msg: string) => {
+			toast(msg)
+		})
+	}
+
+	function doImport() {
+		importFromClipboard((count: number, err: string) => {
+			if (err.length > 0) {
+				toast(err)
+				return
+			}
+			refresh()
+			const all = entries.value
+			if (all.length > 0) month.value = all[0].date.substring(0, 7)
+			toast('导入完成，共 ' + count.toString() + ' 条')
+		})
+	}
+
+	// script setup 只在页面创建时执行一次，这里直接完成首次加载
+	refresh()
+	backend.value = backendName()
+	customCats.value = loadCustomCats()
+</script>
+
+<style>
+	.root {
+		flex: 1;
+		height: 100%;
+		background-color: #fff7fa;
+	}
+
+	/* height:0 + flex:1：让滚动区严格等于剩余高度，不会被内容撑开（uvue 里 min-height:auto 会撑大父级） */
+	.scroll {
+		flex: 1;
+		height: 0;
+	}
+
+	/* ---------- 头部 ---------- */
+	.hero {
+		flex-shrink: 0;
+		flex-direction: row;
+		align-items: center;
+		padding: 16px 16px 12px 16px;
+	}
+
+	.logo {
+		width: 46px;
+		height: 46px;
+		border-radius: 15px;
+		background-color: #ffffff;
+		border-width: 2px;
+		border-style: solid;
+		border-color: #f7dbe4;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.logo-img {
+		width: 27px;
+		height: 27px;
+	}
+
+	.hero-mid {
+		flex: 1;
+		margin-left: 11px;
+		flex-direction: column;
+	}
+
+	.h1 {
+		font-size: 19px;
+		font-weight: bold;
+		color: #4a3740;
+		letter-spacing: 0.6px;
+	}
+
+	.tagline {
+		font-size: 11.5px;
+		color: #a98c94;
+		margin-top: 4px;
+	}
+
+	.pill {
+		padding: 8px 12px;
+		border-radius: 999px;
+		background-color: #fffdfe;
+		border-width: 1.5px;
+		border-style: dashed;
+		border-color: #f0ccd8;
+	}
+
+	.pill-txt {
+		font-size: 11.5px;
+		color: #b28996;
+		font-weight: bold;
+	}
+
+	/* ---------- 结余卡 ---------- */
+	.balance {
+		flex-shrink: 0;
+		margin: 4px 14px 14px 14px;
+		padding: 18px 18px 16px 18px;
+		border-radius: 24px;
+		background-color: #f790ae;
+		background-image: linear-gradient(150deg, #ffb9cc, #f790ae, #ec7699);
+		border-width: 2px;
+		border-style: solid;
+		border-color: #f3a3bb;
+		box-shadow: 0 6px 0 #f7dde5;
+		overflow: hidden;
+	}
+
+	/* 右上角的大白圆（装饰，不接收点击） */
+	.balance-deco {
+		position: absolute;
+		right: -34px;
+		top: -46px;
+		width: 150px;
+		height: 150px;
+		border-radius: 75px;
+		background-color: rgba(255, 255, 255, 0.14);
+	}
+
+	/* 桃子水印 */
+	.balance-peach {
+		position: absolute;
+		right: 6px;
+		top: 6px;
+		width: 74px;
+		height: 74px;
+		opacity: 0.22;
+	}
+
+	.balance-label {
+		font-size: 12px;
+		color: #ffe9ef;
+		z-index: 2;
+		font-weight: bold;
+		letter-spacing: 1px;
+	}
+
+	.balance-value {
+		margin-top: 8px;
+		margin-bottom: 12px;
+		font-size: 34px;
+		font-weight: bold;
+		color: #ffffff;
+		letter-spacing: 0.5px;
+		z-index: 2;
+	}
+
+	.balance-stats {
+		flex-direction: row;
+		z-index: 2;
+	}
+
+	.stat {
+		flex: 1;
+		padding: 9px 11px;
+		border-radius: 14px;
+		background-color: #ffffff33;
+		border-width: 1px;
+		border-style: solid;
+		border-color: #ffffff4d;
+	}
+
+	.stat-gap {
+		width: 9px;
+	}
+
+	.stat-label {
+		font-size: 10.5px;
+		color: #ffeaf0;
+	}
+
+	.stat-value {
+		margin-top: 4px;
+		font-size: 15px;
+		font-weight: bold;
+		color: #ffffff;
+	}
+
+	/* ---------- 快捷按钮 ---------- */
+	.quick {
+		flex-shrink: 0;
+		flex-direction: row;
+		margin: 0 14px 14px 14px;
+	}
+
+	.quick-btn {
+		flex: 1;
+		align-items: center;
+		padding-top: 13px;
+		padding-bottom: 11px;
+		border-radius: 20px;
+		background-color: #ffffff;
+		border-width: 2px;
+		border-style: solid;
+		border-color: #f7dbe4;
+		box-shadow: 0 4px 0 #f7dde5;
+	}
+
+	.quick-gap {
+		width: 10px;
+	}
+
+	.quick-ico {
+		width: 38px;
+		height: 38px;
+		border-radius: 13px;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.quick-ico-img {
+		width: 21px;
+		height: 21px;
+	}
+
+	/* 三张卡轻微错位（和 H5 一致，uvue 支持 transform） */
+	.quick-btn-a {
+		transform: rotate(-1.4deg);
+	}
+
+	.quick-btn-b {
+		transform: rotate(0.9deg);
+	}
+
+	.quick-btn-c {
+		transform: rotate(1.6deg);
+	}
+
+	.quick-txt {
+		margin-top: 7px;
+		font-size: 13px;
+		font-weight: bold;
+		color: #553f48;
+	}
+
+	/* ---------- 卡片 ---------- */
+	.card {
+		flex-shrink: 0;
+		margin: 0 14px 14px 14px;
+		padding: 14px 14px 8px 14px;
+		border-radius: 22px;
+		background-color: #ffffff;
+		border-width: 2px;
+		border-style: solid;
+		border-color: #f7dbe4;
+		box-shadow: 0 4px 0 #f8dee6;
+	}
+
+	.card-head {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.bar {
+		width: 5px;
+		height: 16px;
+		border-radius: 3px;
+		background-color: #ef7699;
+	}
+
+	.card-title {
+		margin-left: 8px;
+		font-size: 15px;
+		font-weight: bold;
+		color: #4a3740;
+	}
+
+	.card-gap {
+		flex: 1;
+	}
+
+	.pill-btn {
+		flex-direction: row;
+		align-items: center;
+		padding: 7px 11px;
+		border-radius: 999px;
+		background-color: #fff7fa;
+		border-width: 2px;
+		border-style: solid;
+		border-color: #f2cbd8;
+	}
+
+	.pill-btn-txt {
+		font-size: 12.5px;
+		font-weight: bold;
+		color: #b8607f;
+	}
+
+	.chev-img {
+		width: 12px;
+		height: 12px;
+		margin-left: 5px;
+	}
+
+	/* ---------- 筛选 ---------- */
+	.chips {
+		flex-direction: row;
+		margin-top: 12px;
+	}
+
+	.chip {
+		padding: 8px 14px;
+		border-radius: 999px;
+		background-color: #fff7fa;
+		border-width: 2px;
+		border-style: solid;
+		border-color: #f6dae3;
+		margin-right: 7px;
+	}
+
+	.chip-on {
+		background-color: #ef7699;
+		border-color: #ef7699;
+	}
+
+	.chip-txt {
+		font-size: 12.5px;
+		color: #9d8189;
+		font-weight: bold;
+	}
+
+	.chip-txt-on {
+		color: #ffffff;
+	}
+
+	/* ---------- 列表 ---------- */
+	.list {
+		margin-top: 6px;
+	}
+
+	.row-item {
+		flex-direction: row;
+		align-items: center;
+		padding: 12px 2px;
+	}
+
+	.row-line {
+		border-bottom-width: 1px;
+		border-bottom-style: dashed;
+		border-bottom-color: #f6e2e8;
+	}
+
+	.row-ico {
+		width: 42px;
+		height: 42px;
+		border-radius: 14px;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.row-ico-img {
+		width: 21px;
+		height: 21px;
+	}
+
+	.ico-expense {
+		background-color: #e9f8f1;
+	}
+
+	.ico-income {
+		background-color: #fff6e3;
+	}
+
+	.ico-refund {
+		background-color: #eaf3fd;
+	}
+
+	.row-mid {
+		flex: 1;
+		margin-left: 11px;
+		flex-direction: column;
+	}
+
+	.row-title {
+		font-size: 14.5px;
+		font-weight: bold;
+		color: #4a3740;
+	}
+
+	.row-sub {
+		margin-top: 4px;
+		font-size: 11.5px;
+		color: #a98c94;
+	}
+
+	.row-side {
+		align-items: flex-end;
+		flex-direction: column;
+	}
+
+	.row-amount {
+		font-size: 15.5px;
+		font-weight: bold;
+	}
+
+	.amt-out {
+		color: #cc6277;
+	}
+
+	.amt-in {
+		color: #3f9370;
+	}
+
+	.amt-back {
+		color: #3d84c4;
+	}
+
+	.del {
+		margin-top: 5px;
+		width: 30px;
+		height: 26px;
+		border-radius: 9px;
+		background-color: #fdf1f5;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.del-img {
+		width: 14px;
+		height: 14px;
+	}
+
+	.empty {
+		padding: 30px 0 26px 0;
+		align-items: center;
+	}
+
+	.empty-img {
+		width: 46px;
+		height: 46px;
+	}
+
+	.empty-title {
+		margin-top: 12px;
+		font-size: 13.5px;
+		font-weight: bold;
+		color: #8b7178;
+	}
+
+	.empty-sub {
+		margin-top: 6px;
+		font-size: 12px;
+		color: #b49aa1;
+	}
+
+	/* ---------- 备份卡 ---------- */
+	.ghost {
+		padding: 7px 13px;
+		border-radius: 999px;
+		background-color: #ffffff;
+		border-width: 2px;
+		border-style: solid;
+		border-color: #f4d2dd;
+		margin-left: 8px;
+	}
+
+	.ghost-ico {
+		width: 12px;
+		height: 12px;
+		margin-right: 4px;
+	}
+
+	.ghost-txt {
+		font-size: 12px;
+		font-weight: bold;
+		color: #b8607f;
+	}
+
+	.note {
+		margin-top: 12px;
+		font-size: 11.5px;
+		color: #a98c94;
+		line-height: 1.5;
+	}
+
+	.foot {
+		flex-shrink: 0;
+		margin: 0 18px 18px 18px;
+		font-size: 11px;
+		color: #bda4ab;
+		line-height: 1.5;
+	}
+
+	/* ---------- 遮罩与弹层 ---------- */
+	.mask {
+		position: absolute;
+		left: 0;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		background-color: rgba(74, 55, 64, 0.32);
+	}
+
+	.sheet {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		padding: 8px 16px 16px 16px;
+		background-color: #fffdfe;
+		border-top-left-radius: 28px;
+		border-top-right-radius: 28px;
+	}
+
+	.sheet-body {
+		max-height: 560px;
+	}
+
+	.handle {
+		width: 44px;
+		height: 5px;
+		border-radius: 3px;
+		background-color: #f3d6e0;
+		align-self: center;
+		margin-top: 4px;
+	}
+
+	.sheet-head {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 12px;
+	}
+
+	.sheet-title {
+		font-size: 16px;
+		font-weight: bold;
+		color: #4a3740;
+	}
+
+	.close {
+		width: 34px;
+		height: 34px;
+		border-radius: 11px;
+		background-color: #fdf0f5;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.close-img {
+		width: 13px;
+		height: 13px;
+	}
+
+	/* ---------- 分段 ---------- */
+	.seg {
+		flex-direction: row;
+		margin-top: 12px;
+		padding: 4px;
+		border-radius: 16px;
+		background-color: #fff0f5;
+		border-width: 1.5px;
+		border-style: solid;
+		border-color: #f7dbe4;
+	}
+
+	.seg-item {
+		flex: 1;
+		height: 38px;
+		border-radius: 13px;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.seg-on {
+		background-color: #ffffff;
+		border-width: 1.5px;
+		border-style: solid;
+		border-color: #f0b7c8;
+	}
+
+	.seg-txt {
+		font-size: 13.5px;
+		color: #a0848c;
+		font-weight: bold;
+	}
+
+	.seg-txt-on {
+		color: #c9517a;
+	}
+
+	/* ---------- 金额 ---------- */
+	.amount-field {
+		flex-direction: row;
+		align-items: center;
+		margin-top: 14px;
+		height: 56px;
+		padding: 0 14px 0 14px;
+		border-radius: 16px;
+		background-color: #ffffff;
+		border-width: 2px;
+		border-style: solid;
+		border-color: #f4cfda;
+	}
+
+	.yuan {
+		font-size: 19px;
+		font-weight: bold;
+		color: #e08aa4;
+	}
+
+	.amount-input {
+		flex: 1;
+		margin-left: 8px;
+		font-size: 24px;
+		font-weight: bold;
+		color: #4a3740;
+		height: 52px;
+	}
+
+	.unit {
+		font-size: 11.5px;
+		font-weight: bold;
+		color: #b8607f;
+		padding: 4px 8px;
+		border-radius: 999px;
+		background-color: #fff0f5;
+	}
+
+	.field-label {
+		margin-top: 14px;
+		margin-bottom: 7px;
+		font-size: 11.5px;
+		font-weight: bold;
+		color: #b09ba2;
+	}
+
+	/* ---------- 下拉按钮（按钮本身，点开是下面那个选择器面板） ---------- */
+	.dd-btn {
+		flex-direction: row;
+		align-items: center;
+		height: 46px;
+		padding: 0 13px 0 13px;
+		border-radius: 14px;
+		background-color: #ffffff;
+		border-width: 2px;
+		border-style: solid;
+		border-color: #f4cfda;
+	}
+
+	.dd-text {
+		flex: 1;
+		font-size: 14px;
+		color: #4a3740;
+	}
+
+	.dd-ico {
+		width: 15px;
+		height: 15px;
+		margin-right: 8px;
+	}
+
+	/* ---------- 分类格 ---------- */
+	.cats {
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+
+	.cat {
+		width: 25%;
+		padding: 8px 4px;
+		align-items: center;
+		border-radius: 14px;
+		background-color: #fffdfe;
+		border-width: 1.5px;
+		border-style: solid;
+		border-color: #f7dbe4;
+	}
+
+	.cat-img {
+		width: 24px;
+		height: 24px;
+	}
+
+	.cat-name {
+		margin-top: 3px;
+		font-size: 11.5px;
+		color: #8b7178;
+	}
+
+	.cat-name-on {
+		color: #c9517a;
+		font-weight: bold;
+	}
+
+	.cat-on {
+		background-color: #ffe6ef;
+		border-radius: 14px;
+	}
+
+	.custom-wrap {
+		flex-direction: row;
+		align-items: center;
+		margin-top: 8px;
+		height: 44px;
+		padding: 0 12px 0 12px;
+		border-radius: 14px;
+		background-color: #fffdfe;
+		border-width: 2px;
+		border-style: dashed;
+		border-color: #f0b7c8;
+	}
+
+	.pencil-img {
+		width: 13px;
+		height: 13px;
+	}
+
+	.custom-input {
+		flex: 1;
+		margin-left: 8px;
+		font-size: 13.5px;
+		color: #4a3740;
+		height: 40px;
+	}
+
+	.text-input {
+		height: 46px;
+		padding: 0 13px 0 13px;
+		border-radius: 14px;
+		background-color: #ffffff;
+		border-width: 2px;
+		border-style: solid;
+		border-color: #f4cfda;
+		font-size: 14px;
+		color: #4a3740;
+	}
+
+	.save {
+		margin-top: 18px;
+		height: 52px;
+		border-radius: 16px;
+		background-color: #ef7699;
+		background-image: linear-gradient(90deg, #f790ae, #ec6f95);
+		box-shadow: 0 5px 0 #cc4d72;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.save-ico {
+		width: 17px;
+		height: 17px;
+		margin-right: 7px;
+	}
+
+	.save-txt {
+		font-size: 15.5px;
+		font-weight: bold;
+		color: #ffffff;
+		letter-spacing: 0.5px;
+	}
+
+	/* ---------- 选择器面板 ---------- */
+	.picker {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		padding: 16px 16px 18px 16px;
+		background-color: #fffdfe;
+		border-top-left-radius: 28px;
+		border-top-right-radius: 28px;
+	}
+
+	.search {
+		flex-direction: row;
+		align-items: center;
+		margin-top: 12px;
+		height: 42px;
+		padding: 0 12px 0 12px;
+		border-radius: 13px;
+		background-color: #fff3f7;
+		border-width: 1.5px;
+		border-style: solid;
+		border-color: #f7dbe4;
+	}
+
+	.search-ico-img {
+		width: 14px;
+		height: 14px;
+	}
+
+	.search-input {
+		flex: 1;
+		margin-left: 7px;
+		font-size: 13.5px;
+		color: #4a3740;
+		height: 38px;
+	}
+
+	.pick-scroll {
+		max-height: 320px;
+		margin-top: 10px;
+	}
+
+	.dd-item {
+		padding: 12px 12px;
+		border-radius: 12px;
+	}
+
+	.dd-item-on {
+		background-color: #fff0f5;
+	}
+
+	.dd-item-txt {
+		font-size: 13.5px;
+		color: #5b454e;
+	}
+
+	.dd-item-txt-on {
+		color: #c9517a;
+		font-weight: bold;
+	}
+
+	.dd-empty {
+		padding: 22px 0 22px 0;
+		align-items: center;
+	}
+
+	.dd-empty-txt {
+		font-size: 12.5px;
+		color: #b49aa1;
+	}
+
+	/* ---------- 日历 ---------- */
+	.cal {
+		margin-top: 8px;
+	}
+
+	.cal-head {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding: 4px 4px 10px 4px;
+	}
+
+	.cal-title {
+		font-size: 14px;
+		font-weight: bold;
+		color: #4a3740;
+	}
+
+	.cal-nav {
+		width: 32px;
+		height: 32px;
+		border-radius: 10px;
+		background-color: #fff0f5;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cal-nav-txt {
+		font-size: 16px;
+		color: #b8607f;
+		font-weight: bold;
+	}
+
+	.cal-week {
+		flex-direction: row;
+	}
+
+	.cal-week-txt {
+		width: 14.28%;
+		text-align: center;
+		font-size: 11px;
+		color: #b09ba2;
+		font-weight: bold;
+	}
+
+	.cal-grid {
+		flex-direction: row;
+		flex-wrap: wrap;
+		margin-top: 4px;
+	}
+
+	.cal-cell {
+		width: 14.28%;
+		height: 40px;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.cal-cell-txt {
+		font-size: 13.5px;
+		color: #5b454e;
+		width: 32px;
+		height: 32px;
+		text-align: center;
+		line-height: 32px;
+		border-radius: 10px;
+	}
+
+	.cal-other {
+		opacity: 0.32;
+	}
+
+	.cal-cell-txt-other {
+		color: #b49aa1;
+	}
+
+	.cal-today {
+		border-width: 1.5px;
+		border-style: solid;
+		border-color: #f5b3c7;
+		border-radius: 12px;
+	}
+
+	.cal-on {
+		background-color: #f790ae;
+		border-radius: 12px;
+	}
+
+	.cal-cell-txt-on {
+		color: #ffffff;
+		font-weight: bold;
+	}
+
+	.cal-quick {
+		flex-direction: row;
+		margin-top: 10px;
+	}
+
+	.quick-chip {
+		flex: 1;
+		height: 38px;
+		border-radius: 12px;
+		background-color: #fff3f7;
+		border-width: 1.5px;
+		border-style: solid;
+		border-color: #f7dbe4;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.quick-chip-gap {
+		width: 8px;
+	}
+
+	.quick-chip-txt {
+		font-size: 12.5px;
+		color: #b8607f;
+		font-weight: bold;
+	}
+
+	/* ---------- toast ---------- */
+	.toast {
+		position: absolute;
+		left: 30px;
+		right: 30px;
+		bottom: 42px;
+		padding: 11px 14px;
+		border-radius: 14px;
+		background-color: rgba(74, 55, 64, 0.95);
+		align-items: center;
+	}
+
+	.toast-txt {
+		font-size: 12.5px;
+		color: #ffffff;
+	}
+</style>

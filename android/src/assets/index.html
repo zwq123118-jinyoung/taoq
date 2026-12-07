@@ -1,0 +1,2394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#fff6f8">
+<title>桃气记账</title>
+<style>
+/* 桃气记账 · 桃色卡通风格（H5 / APK 共用；单文件、无构建、无外链字体）
+ * 设计：奶油粉底 + 圆胖卡片 + 粗描边 + 硬阴影 + 手绘感图标
+ */
+
+/* ---------------- 基础 ---------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background-color: #fff6f8;
+  background-image: radial-gradient(#ffe3ec 1.7px, transparent 1.8px);
+  background-size: 20px 20px;
+  color: #5b3944;
+  font-family: 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Source Han Sans SC', 'Noto Sans CJK SC',
+    'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+
+html.lock,
+body.lock {
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+select {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+}
+
+.hidden {
+  display: none !important;
+}
+
+:root {
+  --peach: #ef7699;
+  --peach-deep: #d9587c;
+  --peach-soft: #ffe9ef;
+  --peach-line: #f3cdd8;
+  --ink: #5b3944;
+  --ink-soft: #a5808d;
+  --cream: #fffdfe;
+  --mint: #7fc8a9;
+  --mint-soft: #e5f7ef;
+  --butter: #f7c25f;
+  --butter-soft: #fff5df;
+  --sky: #8fbde8;
+  --sky-soft: #e8f2fc;
+  --radius: 22px;
+  --shadow-hard: 0 5px 0 #f7dde5;
+  --shadow-soft: 0 10px 24px #ef76991a;
+}
+
+/* ---------------- 布局 ---------------- */
+.app {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 14px 14px 30px;
+  padding-bottom: calc(30px + env(safe-area-inset-bottom));
+}
+
+/* ---------------- 顶部 ---------------- */
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 4px 14px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.logo {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: #fff;
+  border: 2px solid var(--peach-line);
+  box-shadow: 0 4px 0 #fbe1e9;
+  transform: rotate(-4deg);
+}
+
+.logo .ic {
+  width: 29px;
+  height: 29px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.tagline {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.date-pill {
+  flex: 0 0 auto;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 2px dashed var(--peach-line);
+  background: #fff;
+  color: var(--peach-deep);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- 卡片 ---------------- */
+.card {
+  background: var(--cream);
+  border: 2px solid var(--peach-line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-hard);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+/* ---------------- 结余卡 ---------------- */
+.balance-card {
+  position: relative;
+  overflow: hidden;
+  border-color: #f6bfd0;
+  border-radius: 26px;
+  padding: 18px 18px 16px;
+  background: linear-gradient(150deg, #ffb9cc 0%, #f690ae 52%, #ec7699 100%);
+  box-shadow: 0 7px 0 #f4c3d3, 0 16px 30px #ef769926;
+  color: #fff;
+}
+
+.balance-card::after {
+  content: '';
+  position: absolute;
+  right: -46px;
+  top: -58px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: #ffffff2e;
+}
+
+.balance-label {
+  position: relative;
+  z-index: 1;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  opacity: 0.95;
+}
+
+.balance-value {
+  position: relative;
+  z-index: 1;
+  margin: 6px 0 14px;
+  font-size: 34px;
+  font-size: clamp(30px, 9.4vw, 38px);
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 0 #e2718f33;
+}
+
+.balance-stats {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.stat {
+  padding: 9px 11px;
+  border-radius: 16px;
+  background: #ffffff2b;
+  border: 2px solid #ffffff47;
+}
+
+.stat-label {
+  display: block;
+  font-size: 11px;
+  opacity: 0.92;
+}
+
+.stat-value {
+  display: block;
+  margin-top: 3px;
+  font-size: 16.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.peach-deco {
+  position: absolute;
+  right: -16px;
+  top: -18px;
+  width: 100px;
+  height: 100px;
+  opacity: 0.2;
+  transform: rotate(10deg);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.peach-deco svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------------- 快捷记账 ---------------- */
+.quick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.quick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 13px 4px 11px;
+  border-radius: 20px;
+  border: 2px solid var(--peach-line);
+  background: #fff;
+  box-shadow: 0 5px 0 #f7dde5;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.quick-btn:nth-child(1) {
+  transform: rotate(-1.5deg);
+}
+
+.quick-btn:nth-child(3) {
+  transform: rotate(1.5deg);
+}
+
+.quick-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #f7dde5;
+}
+
+.qi {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  border: 2px solid #ffffff;
+  box-shadow: inset 0 0 0 1px #00000000;
+}
+
+.qi.mint {
+  background: var(--mint-soft);
+  color: #3f9b78;
+}
+
+.qi.butter {
+  background: var(--butter-soft);
+  color: #c98a1a;
+}
+
+.qi.sky {
+  background: var(--sky-soft);
+  color: #3d84c4;
+}
+
+/* ---------------- 卡片头 ---------------- */
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.card-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.card-head h2::before {
+  content: '';
+  width: 8px;
+  height: 18px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #ffb9cc, #ef7699);
+}
+
+/* ---------------- 过滤 chips ---------------- */
+.chips {
+  display: flex;
+  overflow-x: auto;
+  padding: 1px 0 11px;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: 0 0 auto;
+  margin-right: 7px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 2px solid var(--peach-line);
+  background: #fff;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: 0.15s;
+}
+
+.chip.active {
+  background: var(--peach);
+  border-color: var(--peach);
+  color: #fff;
+  box-shadow: 0 3px 0 #d9587c;
+}
+
+/* ---------------- 明细列表 ---------------- */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 2px;
+  border-bottom: 2px dashed #f8e7ed;
+}
+
+.row:last-child {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+
+.row-icon {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  border: 2px solid #fff;
+  box-shadow: 0 3px 0 #f7dde5;
+}
+
+.row-icon.t-expense {
+  background: var(--mint-soft);
+  color: #3f9b78;
+}
+
+.row-icon.t-income {
+  background: var(--butter-soft);
+  color: #c98a1a;
+}
+
+.row-icon.t-refund {
+  background: var(--sky-soft);
+  color: #3d84c4;
+}
+
+.row-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.row-title {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row-side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.row-amount {
+  font-size: 15.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.row-amount.t-expense {
+  color: #c05a72;
+}
+
+.row-amount.t-income {
+  color: #3f9b78;
+}
+
+.row-amount.t-refund {
+  color: #3d84c4;
+}
+
+.del-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 26px;
+  border-radius: 9px;
+  border: 1.5px solid #f9e1e9;
+  background: #fffafc;
+  color: #cf8fa0;
+}
+
+.del-btn::after {
+  content: '';
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  bottom: -8px;
+  left: -8px;
+}
+
+.del-btn:active {
+  background: #fdeef2;
+  border-color: #f3c3d2;
+}
+
+.empty {
+  padding: 26px 8px 20px;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.empty .big {
+  display: block;
+  line-height: 0;
+  margin-bottom: 10px;
+}
+
+.empty .big .ic {
+  width: 46px;
+  height: 46px;
+  opacity: 0.9;
+}
+
+/* ---------------- 工具按钮 ---------------- */
+.tools {
+  display: flex;
+  gap: 7px;
+}
+
+.ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 11px;
+  border: 2px solid var(--peach-line);
+  background: #fff;
+  color: var(--peach-deep);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.ghost-btn:active {
+  background: var(--peach-soft);
+}
+
+.note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+
+.footnote {
+  margin: 2px 6px 0;
+  font-size: 11px;
+  line-height: 1.75;
+  color: #b3939e;
+}
+
+/* ---------------- 图标 ---------------- */
+.ic {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ic.sm {
+  width: 15px;
+  height: 15px;
+}
+
+.ic.lg {
+  width: 22px;
+  height: 22px;
+}
+
+/* ---------------- 遮罩 + 底部弹层 ---------------- */
+.mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: #5b39445c;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.22s ease, visibility 0.22s;
+  z-index: 40;
+}
+
+.mask.show {
+  opacity: 1;
+  visibility: visible;
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 41;
+  max-width: 520px;
+  margin: 0 auto;
+  max-height: 90vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px 16px 20px;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  background: var(--cream);
+  border: 2px solid var(--peach-line);
+  border-bottom: 0;
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -10px 30px #ef76993d;
+  transform: translateY(104%);
+  transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.3, 1.05);
+}
+
+.sheet.show {
+  transform: translateY(0);
+}
+
+.handle {
+  display: block;
+  width: 46px;
+  height: 5px;
+  margin: 4px auto 10px;
+  border-radius: 99px;
+  background: #f0ccd8;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.sheet-head h3 {
+  margin: 0;
+  font-size: 17.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 2px solid var(--peach-line);
+  background: #fff;
+  color: var(--peach-deep);
+}
+
+.icon-btn:active {
+  background: var(--peach-soft);
+}
+
+/* 分段选择 */
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 4px;
+  border-radius: 14px;
+  border: 2px solid var(--peach-line);
+  background: #fff;
+}
+
+.seg {
+  padding: 8px 2px;
+  border-radius: 10px;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  font-weight: 800;
+  transition: 0.15s;
+}
+
+.seg.active {
+  background: var(--peach-soft);
+  color: var(--peach-deep);
+  box-shadow: inset 0 0 0 2px #f8c9d7;
+}
+
+/* 金额输入 */
+.amount-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 6px 14px;
+  border-radius: 18px;
+  border: 2px solid var(--peach-line);
+  background: #fff;
+  transition: 0.15s;
+}
+
+.amount-field:focus-within {
+  border-color: #f7a8bf;
+  box-shadow: 0 0 0 4px #ffe9ef;
+}
+
+.amount-field .currency {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--peach);
+}
+
+.amount-field input {
+  flex: 1;
+  min-width: 0;
+  height: 50px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.amount-field input::placeholder {
+  color: #e6c8d2;
+}
+
+.amount-field .unit {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--peach-soft);
+  color: var(--peach-deep);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* 字段 */
+.field {
+  margin-top: 12px;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  letter-spacing: 0.5px;
+}
+
+.select {
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 2px solid var(--peach-line);
+  background: #fff;
+  color: var(--ink);
+  font-size: 14.5px;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+input.select {
+  padding: 0 12px;
+}
+
+.select:focus {
+  border-color: #f7a8bf;
+  box-shadow: 0 0 0 4px #ffe9ef;
+}
+
+select.select {
+  background-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d9587c' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6.5 9.5 5.5 5 5.5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 16px;
+  padding-right: 34px;
+}
+
+/* 分类格子 */
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+
+.cat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 2px 7px;
+  border-radius: 14px;
+  border: 2px solid var(--peach-line);
+  background: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  transition: 0.14s;
+}
+
+.cat.active {
+  border-color: var(--peach);
+  background: var(--peach-soft);
+  color: var(--peach-deep);
+  box-shadow: 0 3px 0 #f2bccb;
+}
+
+.cat .ic {
+  width: 19px;
+  height: 19px;
+}
+
+/* 主按钮 */
+.primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 17px;
+  border: 2px solid #d9587c;
+  background: linear-gradient(150deg, #ffa5bd, #ef7699);
+  color: #fff;
+  font-size: 15.5px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  box-shadow: 0 5px 0 #cc4d72;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.primary:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #cc4d72;
+}
+
+/* ---------------- toast ---------------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 12px);
+  max-width: 82vw;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 2px solid #6d4551;
+  background: #5b3944;
+  color: #fff3f7;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.5;
+  opacity: 0;
+  visibility: hidden;
+  transition: 0.22s ease;
+  z-index: 60;
+  box-shadow: 0 6px 18px #5b394440;
+}
+
+.toast.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* ---------------- 自定义下拉（可输入检索） ---------------- */
+.dd {
+  position: relative;
+}
+
+.dd-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 2px solid var(--peach-line);
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: inset 0 2px 0 #fff, 0 2px 0 #fce7ee;
+  color: var(--ink);
+  font-size: 14.5px;
+  text-align: left;
+  transition: 0.14s;
+}
+
+.dd-btn .dd-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dd-btn .ic {
+  flex: 0 0 auto;
+  color: #d19aab;
+}
+
+.dd-btn .chev {
+  color: var(--peach-deep);
+  transition: transform 0.2s;
+}
+
+.dd.open > .dd-btn {
+  border-color: #f7a8bf;
+  box-shadow: 0 0 0 4px #ffe9ef, inset 0 2px 0 #fff;
+}
+
+.dd.open > .dd-btn .chev {
+  transform: rotate(180deg);
+}
+
+.dd-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  z-index: 45;
+  display: none;
+  padding: 8px;
+  border: 2px solid #f8dde4;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 14px 30px #c46a882e;
+}
+
+.dd-panel.up {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+
+.dd.open > .dd-panel {
+  display: block;
+  animation: dd-pop 0.16s ease;
+}
+
+@keyframes dd-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dd-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 11px;
+  margin-bottom: 6px;
+  border: 2px solid #f7e0e7;
+  border-radius: 13px;
+  background: #fff6f8;
+}
+
+.dd-search .ic {
+  flex: 0 0 auto;
+  color: #cf96a8;
+}
+
+.dd-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.dd-input::placeholder {
+  color: #cfaab6;
+}
+
+.dd-list {
+  max-height: 204px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.dd-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 13.5px;
+  text-align: left;
+  line-height: 1.35;
+}
+
+.dd-item + .dd-item {
+  margin-top: 2px;
+}
+
+.dd-item .dd-item-main {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dd-item .ic {
+  flex: 0 0 auto;
+  color: #d19aab;
+}
+
+.dd-item:active {
+  background: #fff0f4;
+}
+
+.dd-item.on {
+  background: var(--peach-soft);
+  color: var(--peach-deep);
+  font-weight: 700;
+}
+
+.dd-item.on .ic {
+  color: var(--peach-deep);
+}
+
+.dd-empty {
+  padding: 16px 12px;
+  color: #cfaab6;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* 月份：紧凑胶囊 */
+.month-dd {
+  flex: 0 0 auto;
+}
+
+.month-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px 0 13px;
+  border: 2px solid var(--peach-line);
+  border-radius: 999px;
+  background: #fff6f8;
+  color: var(--peach-deep);
+  font-size: 12.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.month-btn .chev {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.2s;
+}
+
+.month-dd.open .month-btn .chev {
+  transform: rotate(180deg);
+}
+
+.month-panel {
+  left: auto;
+  right: 0;
+  width: 216px;
+}
+
+/* ---------------- 日历 ---------------- */
+.cal-panel,
+.dd-panel.cal {
+  padding: 12px;
+}
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.cal-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-nav {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff3f6;
+  color: var(--peach-deep);
+  font-size: 17px;
+  line-height: 1;
+}
+
+.cal-nav:active {
+  background: #ffe3ea;
+}
+
+.cal-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 4px;
+}
+
+.cal-week span {
+  color: #bf9dab;
+  font-size: 11px;
+  text-align: center;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+}
+
+.cal-day {
+  height: 34px;
+  border-radius: 11px;
+  color: var(--ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cal-day.other {
+  color: #d8c3cb;
+}
+
+.cal-day.today {
+  box-shadow: inset 0 0 0 1.5px #f5b3c7;
+}
+
+.cal-day.on {
+  background: linear-gradient(160deg, #ff9db6, #ef7699);
+  box-shadow: 0 3px 0 #d95f84;
+  color: #fff;
+  font-weight: 700;
+}
+
+.cal-quick {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.cal-quick button {
+  flex: 1;
+  height: 32px;
+  border-radius: 10px;
+  background: #fff3f6;
+  color: var(--peach-deep);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cal-quick button:active {
+  background: #ffe3ea;
+}
+
+/* ---------------- 自定义分类输入 ---------------- */
+.custom-cat {
+  display: none;
+  margin-top: 8px;
+}
+
+.custom-cat.show {
+  display: block;
+  animation: dd-pop 0.16s ease;
+}
+
+.custom-cat-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 13px;
+  border: 2px dashed #f3c6d4;
+  border-radius: 14px;
+  background: #fffafb;
+}
+
+.custom-cat-row .ic {
+  flex: 0 0 auto;
+  color: var(--peach);
+}
+
+.custom-cat-row:focus-within {
+  border-color: var(--peach);
+  border-style: solid;
+  box-shadow: 0 0 0 4px #ffe9ef;
+}
+
+/* ---------------- 小屏微调 ---------------- */
+@media (max-width: 360px) {
+  .app {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+
+  .brand h1 {
+    font-size: 19px;
+  }
+
+  .quick-btn {
+    font-size: 12px;
+  }
+
+  .cat-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .mask,
+  .toast,
+  .primary,
+  .quick-btn {
+    transition: none;
+  }
+}
+
+/* --- WebView 适配 --- */
+input, select, button, textarea { font-family: inherit; }
+input[type="date"] { line-height: 1.2; }
+input[type="date"].select { padding-top: 0; padding-bottom: 0; }
+input::-webkit-date-and-time-value { text-align: left; }
+
+</style>
+</head>
+<body>
+
+<!-- 手绘感图标库（内联 sprite，不依赖字体与网络） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-peach" viewBox="0 0 24 24"><path d="M12 7.5C10.8 6.4 9.1 5.8 7.5 6.2 5.1 6.8 3.6 9 3.6 11.6c0 4.2 3.6 7.7 8.4 7.7s8.4-3.5 8.4-7.7c0-2.6-1.5-4.8-3.9-5.4-1.6-.4-3.3.2-4.5 1.3Z" fill="#ff8fae" stroke="#d95f84" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 8.6c.6 2.6.7 5.2.3 7.9" fill="none" stroke="#d95f84" stroke-width="1.05" stroke-linecap="round" opacity=".8"/><path d="M12.5 7.2c.4-1.7 1.9-2.7 3.5-2.4-.2 1.7-1.5 2.9-3.2 3Z" fill="#7ccda4" stroke="#4f9d77" stroke-width=".95" stroke-linejoin="round"/><path d="M11.5 7.2c-.4-1.7-1.9-2.7-3.5-2.4.2 1.7 1.5 2.9 3.2 3Z" fill="#9adfb9" stroke="#4f9d77" stroke-width=".95" stroke-linejoin="round"/><ellipse cx="8.7" cy="11.1" rx="1.25" ry=".95" fill="#fff" opacity=".72"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6.2 8h11.6l-1 11.1a1.7 1.7 0 0 1-1.7 1.5H8.9a1.7 1.7 0 0 1-1.7-1.5L6.2 8Z"/><path d="M9.3 8.2a2.7 2.7 0 0 1 5.4 0"/></symbol>
+  <symbol id="i-yuan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M8.8 8.6 12 12.6l3.2-4"/><path d="M12 12.6V17"/><path d="M9.4 14.6h5.2"/></symbol>
+  <symbol id="i-refund" viewBox="0 0 24 24"><path d="M20 17.2a6.4 6.4 0 0 0-6.4-6.4H7.4"/><path d="m11.2 6.6-4.2 4.2 4.2 4.2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.4 4 4 9-9"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.8 7h14.4"/><path d="M9.4 7V5.7a1.6 1.6 0 0 1 1.6-1.6h2a1.6 1.6 0 0 1 1.6 1.6V7"/><path d="M6.8 7l.9 11.3a1.7 1.7 0 0 0 1.7 1.6h5.2a1.7 1.7 0 0 0 1.7-1.6L17.2 7"/><path d="M10.4 10.8v5.2M13.6 10.8v5.2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4.2v10"/><path d="m8 10.6 4 4 4-4"/><path d="M5 18.6h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 19.4v-10"/><path d="m8 13 4-4 4 4"/><path d="M5 5.4h14"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6.5 9.5 5.5 5 5.5-5"/></symbol>
+  <symbol id="i-food" viewBox="0 0 24 24"><path d="M4.4 13.4h15.2a7.6 7.6 0 0 1-15.2 0Z"/><path d="M8.6 9.8c0-1.5 1-2 1-3.3"/><path d="M12 9.8c0-1.5 1-2 1-3.3"/><path d="M15.4 9.8c0-1.5 1-2 1-3.3"/></symbol>
+  <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4.6" y="5.2" width="14.8" height="11.2" rx="2.8"/><path d="M4.6 10.6h14.8"/><path d="M7.6 16.4v2.2M16.4 16.4v2.2"/><circle cx="8.4" cy="13.4" r=".95" fill="currentColor" stroke="none"/><circle cx="15.6" cy="13.4" r=".95" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4.4 11.4 12 4.8l7.6 6.6"/><path d="M6.6 10v8.6a1.2 1.2 0 0 0 1.2 1.2h8.4a1.2 1.2 0 0 0 1.2-1.2V10"/></symbol>
+  <symbol id="i-game" viewBox="0 0 24 24"><rect x="3.4" y="7.4" width="17.2" height="9.4" rx="4.7"/><path d="M8 10.6v3M6.5 12.1h3"/><circle cx="15.4" cy="11.2" r=".95" fill="currentColor" stroke="none"/><circle cx="17.6" cy="13.2" r=".95" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5.4 5.8A1.7 1.7 0 0 1 7.1 4.1h10.4a1 1 0 0 1 1 1v12.6a1 1 0 0 1-1 1H7.1a1.7 1.7 0 0 0 0 3.4h10.4"/><path d="M9 8.4h6"/></symbol>
+  <symbol id="i-pill" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.1"/><path d="M12 8.4v7.2M8.4 12h7.2"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="7.2" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="16.8" cy="12" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.8" y="7.4" width="16.4" height="10.8" rx="2.6"/><path d="M9.2 7.4V6.1a1.6 1.6 0 0 1 1.6-1.6h2.4a1.6 1.6 0 0 1 1.6 1.6v1.3"/><path d="M3.8 12.2h16.4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.1"/><path d="M12 7.6V12l3 1.9"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="4" y="9.6" width="16" height="10.2" rx="1.8"/><path d="M3.2 9.6h17.6"/><path d="M12 9.6v10.2"/><path d="M12 9.4C9.6 9.4 7.8 8.2 7.8 6.6A2.1 2.1 0 0 1 12 5.6a2.1 2.1 0 0 1 4.2 1c0 1.6-1.8 2.8-4.2 2.8Z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4.4 19.4h15.2"/><path d="m6.8 15.4 3.4-4.2 3 2.4 4.2-5.4"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3.8 19.8 8v8L12 20.2 4.2 16V8Z"/><path d="M4.2 8 12 12.2 19.8 8"/><path d="M12 12.2v8"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6.2 4.6h11.6v15.2l-1.9-1.4-1.9 1.4-1.9-1.4-1.9 1.4-1.9-1.4-1.9 1.4Z"/><path d="M9 8.8h6M9 12.2h6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.4 15.4 4.2 4.2"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.6" width="16" height="14.8" rx="3"/><path d="M8.2 3.8v3.4M15.8 3.8v3.4M4 10.4h16"/><circle cx="8.8" cy="14" r=".95" fill="currentColor" stroke="none"/><circle cx="12" cy="14" r=".95" fill="currentColor" stroke="none"/><circle cx="15.2" cy="14" r=".95" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m5 19 .9-3.6L15.4 5.9a1.9 1.9 0 0 1 2.7 0l1.4 1.4a1.9 1.9 0 0 1 0 2.7l-9.5 9.5L6.4 20.4Z"/><path d="m14.2 7.1 3.1 3.1"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="hero">
+    <div class="brand">
+      <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-peach" xlink:href="#i-peach"></use></svg></span>
+      <div>
+        <h1>桃气记账</h1>
+        <p class="tagline">把每一笔小日子，都记得清清楚楚</p>
+      </div>
+    </div>
+    <span class="date-pill" id="today"></span>
+  </header>
+
+  <section class="card balance-card">
+    <span class="balance-label">本月结余</span>
+    <div class="balance-value" id="balance">¥0.00</div>
+    <div class="balance-stats">
+      <div class="stat">
+        <span class="stat-label">本月收入</span>
+        <span class="stat-value" id="income">¥0.00</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">支出（已扣退款）</span>
+        <span class="stat-value" id="expense">¥0.00</span>
+      </div>
+    </div>
+    <span class="peach-deco"><svg aria-hidden="true"><use href="#i-peach" xlink:href="#i-peach"></use></svg></span>
+  </section>
+
+  <div class="quick">
+    <button class="quick-btn" data-open="expense">
+      <span class="qi mint"><svg class="ic lg"><use href="#i-bag" xlink:href="#i-bag"></use></svg></span>
+      <span>记支出</span>
+    </button>
+    <button class="quick-btn" data-open="income">
+      <span class="qi butter"><svg class="ic lg"><use href="#i-yuan" xlink:href="#i-yuan"></use></svg></span>
+      <span>记收入</span>
+    </button>
+    <button class="quick-btn" data-open="refund">
+      <span class="qi sky"><svg class="ic lg"><use href="#i-refund" xlink:href="#i-refund"></use></svg></span>
+      <span>记退款</span>
+    </button>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>收支明细</h2>
+      <div class="dd month-dd" id="monthDD">
+        <button type="button" class="month-btn" id="monthBtn" aria-haspopup="listbox" aria-label="选择月份">
+          <span id="monthText">2026-12</span>
+          <svg class="ic sm chev"><use href="#i-chevron" xlink:href="#i-chevron"></use></svg>
+        </button>
+        <div class="dd-panel month-panel" id="monthPanel">
+          <div class="dd-search">
+            <svg class="ic sm"><use href="#i-search" xlink:href="#i-search"></use></svg>
+            <input class="dd-input" id="monthSearch" placeholder="搜索月份，如 2026-11" autocomplete="off">
+          </div>
+          <div class="dd-list" id="monthList" role="listbox"></div>
+        </div>
+      </div>
+    </div>
+    <div class="chips">
+      <button class="chip active" data-filter="all">全部</button>
+      <button class="chip" data-filter="expense">支出</button>
+      <button class="chip" data-filter="income">收入</button>
+      <button class="chip" data-filter="refund">退款</button>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>数据与备份</h2>
+      <div class="tools">
+        <button class="ghost-btn" id="btnExport">
+          <svg class="ic sm"><use href="#i-download" xlink:href="#i-download"></use></svg>导出
+        </button>
+        <button class="ghost-btn" id="btnImport">
+          <svg class="ic sm"><use href="#i-upload" xlink:href="#i-upload"></use></svg>导入
+        </button>
+      </div>
+    </div>
+    <p class="note" id="storageNote">账目保存在本机，不会自动上传。</p>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </section>
+
+  <p class="footnote">小提示：在页面上半屏向下滑动，可以快速打开记账面板。金额按「分」保存、显示两位小数；退款需关联原支出，累计退款不能超过原支出金额。</p>
+</div>
+
+<div class="mask" id="mask"></div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+  <span class="handle"></span>
+  <div class="sheet-head">
+    <h3 id="formTitle">记一笔支出</h3>
+    <button class="icon-btn" id="btnClose" aria-label="关闭">
+      <svg class="ic"><use href="#i-close" xlink:href="#i-close"></use></svg>
+    </button>
+  </div>
+
+  <div class="segmented" id="typeTabs">
+    <button class="seg active" data-type="expense">支出</button>
+    <button class="seg" data-type="income">收入</button>
+    <button class="seg" data-type="refund">退款</button>
+  </div>
+
+  <div class="amount-field">
+    <span class="currency">¥</span>
+    <input id="amount" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-label="金额">
+    <span class="unit">元</span>
+  </div>
+
+  <div id="refundBox" class="field hidden">
+    <span class="field-label">关联原支出</span>
+    <div class="dd" id="refundDD">
+      <button type="button" class="dd-btn" id="refundBtn" aria-haspopup="listbox">
+        <svg class="ic sm"><use href="#i-search" xlink:href="#i-search"></use></svg>
+        <span class="dd-text" id="refundText">选择要退的那笔支出</span>
+        <svg class="ic sm chev"><use href="#i-chevron" xlink:href="#i-chevron"></use></svg>
+      </button>
+      <div class="dd-panel" id="refundPanel">
+        <div class="dd-search">
+          <svg class="ic sm"><use href="#i-search" xlink:href="#i-search"></use></svg>
+          <input class="dd-input" id="refundSearch" placeholder="搜分类 / 备注 / 金额" autocomplete="off">
+        </div>
+        <div class="dd-list" id="refundList" role="listbox"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="field">
+    <span class="field-label">分类</span>
+    <div class="cat-grid" id="catGrid"></div>
+    <div class="custom-cat" id="customCatBox">
+      <div class="custom-cat-row">
+        <svg class="ic sm"><use href="#i-pencil" xlink:href="#i-pencil"></use></svg>
+        <input class="dd-input" id="customCat" maxlength="8" placeholder="写一个自己的分类，比如奶茶、宠物" autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <div class="field">
+    <span class="field-label">日期</span>
+    <div class="dd" id="dateDD">
+      <button type="button" class="dd-btn" id="dateBtn">
+        <svg class="ic sm"><use href="#i-calendar" xlink:href="#i-calendar"></use></svg>
+        <span class="dd-text" id="dateText">2026/12/07</span>
+        <svg class="ic sm chev"><use href="#i-chevron" xlink:href="#i-chevron"></use></svg>
+      </button>
+      <div class="dd-panel up cal" id="datePanel">
+        <div class="cal-head">
+          <button type="button" class="cal-nav" id="calPrev" aria-label="上个月">‹</button>
+          <span class="cal-title" id="calTitle">2026 年 12 月</span>
+          <button type="button" class="cal-nav" id="calNext" aria-label="下个月">›</button>
+        </div>
+        <div class="cal-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="cal-quick">
+          <button type="button" data-quick="0">今天</button>
+          <button type="button" data-quick="1">昨天</button>
+          <button type="button" data-quick="2">前天</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="field">
+    <span class="field-label">备注（选填）</span>
+    <input class="select" id="memo" maxlength="60" placeholder="例如：早餐、地铁、工资到账">
+  </div>
+
+  <button class="primary" id="btnSave">
+    <svg class="ic"><use href="#i-check" xlink:href="#i-check"></use></svg>保存这笔账
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/** 记账的业务规则：分类、金额换算、月度汇总、退款额度。 */
+
+const CATS = {
+  expense: ['餐饮', '交通', '购物', '日用', '娱乐', '学习', '医疗', '其他'],
+  income: ['工资', '兼职', '红包', '理财收益', '其他'],
+  refund: ['购物退款', '订单退款', '其他退款']
+}
+
+const TYPE_LABEL = {
+  expense: '支出',
+  income: '收入',
+  refund: '退款'
+}
+
+const FILTERS = [
+  { key: 'all', label: '全部' },
+  { key: 'expense', label: '支出' },
+  { key: 'income', label: '收入' },
+  { key: 'refund', label: '退款' }
+]
+
+function pad2(n) {
+  return String(n).padStart(2, '0')
+}
+
+function dateNow() {
+  const d = new Date()
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+}
+
+function monthNow() {
+  return dateNow().slice(0, 7)
+}
+
+/** 元 -> 分，非法或 <= 0 返回 null。金额一律按「分」存整数，避免浮点误差。 */
+function toCents(v) {
+  const n = Number(String(v == null ? '' : v).replace(/,/g, ''))
+  if (!Number.isFinite(n) || n <= 0) return null
+  return Math.round((n + Number.EPSILON) * 100)
+}
+
+/** 分 -> ¥xx.xx */
+function fmt(cents) {
+  return '¥' + (Number(cents || 0) / 100).toFixed(2)
+}
+
+function newId() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID()
+  return String(Date.now()) + Math.random().toString(16).slice(2, 10)
+}
+
+/** 某笔支出已经被退回了多少分。 */
+function refundedOf(entries, expenseId) {
+  return entries.filter((e) => e.type === 'refund' && e.refundFor === expenseId).reduce((s, e) => s + e.cents, 0)
+}
+
+/** 还能退多少分（原支出金额 - 已退）。 */
+function refundableOf(entries, expense) {
+  return expense.cents - refundedOf(entries, expense.id)
+}
+
+/** 某月汇总：收入、支出（已扣退款）、结余。 */
+function summarize(entries, month) {
+  let income = 0
+  let expense = 0
+  let refund = 0
+  for (const e of entries) {
+    if (!e.date || !e.date.startsWith(month)) continue
+    if (e.type === 'income') income += e.cents
+    else if (e.type === 'expense') expense += e.cents
+    else if (e.type === 'refund') refund += e.cents
+  }
+  return {
+    income,
+    expense: Math.max(0, expense - refund),
+    rawExpense: expense,
+    refund,
+    balance: income - expense + refund
+  }
+}
+
+/** 某月、某个筛选条件下的列表，按日期 + 创建时间倒序。 */
+function listByMonth(entries, month, filter) {
+  return entries
+    .filter((e) => e.date && e.date.startsWith(month))
+    .filter((e) => filter === 'all' || e.type === filter)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.created - a.created)
+}
+
+</script>
+<script>
+/* 桃气记账 · 页面逻辑（原生 DOM，无构建、无框架）
+ * 依赖同页注入的 ledger.js：summarize / listByMonth / fmt / toCents / dateNow / monthNow / CATS / newId
+ * 存储：有 Android SQLite 桥（window.Taoqi）就用 SQLite，否则退回 localStorage。
+ */
+;(function () {
+  var BK = typeof window !== 'undefined' && window.Taoqi ? window.Taoqi : null
+  var useSql = false
+  try {
+    useSql = !!(BK && BK.hasDb && BK.hasDb())
+  } catch (e) {
+    useSql = false
+  }
+
+  var KEY = 'taoqi-ledger-v1'
+
+  // 分类 → 手绘图标
+  var ICON_BY_NAME = {
+    餐饮: 'food',
+    交通: 'bus',
+    购物: 'bag',
+    日用: 'home',
+    娱乐: 'game',
+    学习: 'book',
+    医疗: 'pill',
+    工资: 'wallet',
+    兼职: 'clock',
+    红包: 'gift',
+    理财收益: 'chart',
+    购物退款: 'box',
+    订单退款: 'receipt',
+    其他: 'dots',
+    其他退款: 'dots'
+  }
+  var TYPE_ICON = { expense: 'bag', income: 'yuan', refund: 'refund' }
+
+  var $ = function (id) {
+    return document.getElementById(id)
+  }
+  function svgIcon(name, cls) {
+    var n = name || 'dots'
+    return (
+      '<svg class="ic ' + (cls || '') + '" aria-hidden="true"><use href="#i-' + n + '" xlink:href="#i-' + n +
+      '"></use></svg>'
+    )
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    })
+  }
+  function q(v) {
+    return "'" + String(v == null ? '' : v).replace(/'/g, "''") + "'"
+  }
+  function iconOf(x) {
+    return ICON_BY_NAME[x.category] || TYPE_ICON[x.type] || 'dots'
+  }
+
+  // ---------------- 存储后端 ----------------
+  function insertSql(e) {
+    var refundFor = e.refundFor ? q(e.refundFor) : 'NULL'
+    return (
+      'INSERT OR REPLACE INTO entries (id,type,cents,category,date,memo,refund_for,created) VALUES (' +
+      q(e.id) + ',' + q(e.type) + ',' + (Number(e.cents) || 0) + ',' + q(e.category) + ',' +
+      q(e.date) + ',' + q(e.memo) + ',' + refundFor + ',' + (Number(e.created) || Date.now()) + ')'
+    )
+  }
+
+  var store = useSql
+    ? {
+        name: 'SQLite',
+        all: function () {
+          var rows = []
+          try {
+            rows = JSON.parse(
+              BK.query(
+                'SELECT id,type,cents,category,date,memo,refund_for,created FROM entries ORDER BY date DESC, created DESC'
+              ) || '[]'
+            )
+          } catch (e) {
+            rows = []
+          }
+          return rows.map(function (r) {
+            return {
+              id: r.id,
+              type: r.type,
+              cents: Number(r.cents),
+              category: r.category,
+              date: r.date,
+              memo: r.memo || '',
+              refundFor: r.refund_for || null,
+              created: Number(r.created)
+            }
+          })
+        },
+        add: function (e) {
+          BK.exec(insertSql(e))
+        },
+        remove: function (id) {
+          BK.exec('DELETE FROM entries WHERE refund_for=' + q(id))
+          BK.exec('DELETE FROM entries WHERE id=' + q(id))
+        },
+        replaceAll: function (list) {
+          BK.exec('DELETE FROM entries')
+          for (var i = 0; i < list.length; i++) BK.exec(insertSql(list[i]))
+        }
+      }
+    : {
+        name: '本地存储',
+        all: function () {
+          try {
+            var raw = localStorage.getItem(KEY) || '[]'
+            var arr = JSON.parse(raw)
+            return Array.isArray(arr) ? arr : []
+          } catch (e) {
+            return []
+          }
+        },
+        add: function (e) {
+          var list = store.all()
+          list.push(e)
+          localStorage.setItem(KEY, JSON.stringify(list))
+        },
+        remove: function (id) {
+          var list = store.all().filter(function (e) {
+            return e.id !== id && e.refundFor !== id
+          })
+          localStorage.setItem(KEY, JSON.stringify(list))
+        },
+        replaceAll: function (list) {
+          localStorage.setItem(KEY, JSON.stringify(list))
+        }
+      }
+
+  // ---------------- 状态 ----------------
+  var entries = []
+  var filter = 'all'
+  var formType = 'expense'
+  var chosenCat = {}
+  var chosenDate = dateNow()
+  var chosenRefund = ''
+  var customName = ''
+  var curMonth = monthNow()
+  var calYear = 0
+  var calMonth = 0
+  var toastTimer = null
+  var startY = null
+
+  var CUSTOM_KEY = 'taoqi-custom-cats-v1'
+  var customCats = (function () {
+    try {
+      var o = JSON.parse(localStorage.getItem(CUSTOM_KEY) || '{}')
+      return { expense: o.expense || [], income: o.income || [], refund: o.refund || [] }
+    } catch (e) {
+      return { expense: [], income: [], refund: [] }
+    }
+  })()
+
+  function rememberCustom(type, name) {
+    name = String(name || '').trim()
+    if (!name) return
+    var list = customCats[type] || (customCats[type] = [])
+    if (list.indexOf(name) < 0) list.unshift(name)
+    customCats[type] = list.slice(0, 6)
+    try {
+      localStorage.setItem(CUSTOM_KEY, JSON.stringify(customCats))
+    } catch (e) {}
+  }
+
+  function isOtherCat(c) {
+    return c === '其他' || c === '其他退款'
+  }
+
+  function reload() {
+    entries = store.all()
+  }
+
+  function toast(text) {
+    var el = $('toast')
+    el.textContent = text
+    el.classList.add('show')
+    if (toastTimer) clearTimeout(toastTimer)
+    toastTimer = setTimeout(function () {
+      el.classList.remove('show')
+    }, 2400)
+  }
+
+  // ---------------- 渲染 ----------------
+  function monthOptions() {
+    var set = {}
+    set[monthNow()] = 1
+    entries.forEach(function (e) {
+      if (e.date) set[String(e.date).slice(0, 7)] = 1
+    })
+    return Object.keys(set).sort().reverse()
+  }
+
+  function fillMonth(keep) {
+    var months = monthOptions()
+    var current = keep && months.indexOf(keep) >= 0 ? keep : months[0]
+    curMonth = current
+    $('monthText').textContent = current
+    buildMonthItems('')
+    $('monthSearch').value = ''
+    return current
+  }
+
+  function buildMonthItems(keyword) {
+    var months = monthOptions()
+    var kw = String(keyword || '').trim()
+    var list = kw ? months.filter(function (m) { return m.indexOf(kw) >= 0 }) : months
+    $('monthList').innerHTML = list.length
+      ? list
+          .map(function (m) {
+            var on = m === curMonth
+            return (
+              '<button type="button" class="dd-item' + (on ? ' on' : '') + '" data-month="' + esc(m) + '">' +
+              svgIcon('calendar', 'sm') +
+              '<span class="dd-item-main">' + m + '</span>' +
+              '</button>'
+            )
+          })
+          .join('')
+      : '<div class="dd-empty">没有匹配的月份</div>'
+  }
+
+  function rowHtml(x) {
+    var sign = x.type === 'expense' ? '-' : '+'
+    var kind = x.type === 'expense' ? '支出' : x.type === 'income' ? '收入' : '退款'
+    var sub = esc(x.date) + ' · ' + kind + (x.type === 'refund' ? ' · 已退回到原支出' : '')
+    return (
+      '<div class="row">' +
+      '<span class="row-icon t-' + x.type + '">' + svgIcon(iconOf(x)) + '</span>' +
+      '<div class="row-main">' +
+      '<span class="row-title">' + esc(x.category) + (x.memo ? ' · ' + esc(x.memo) : '') + '</span>' +
+      '<span class="row-sub">' + sub + '</span>' +
+      '</div>' +
+      '<div class="row-side">' +
+      '<span class="row-amount t-' + x.type + '">' + sign + fmt(x.cents) + '</span>' +
+      '<button class="del-btn" data-del="' + esc(x.id) + '" aria-label="删除这条记录">' +
+      svgIcon('trash', 'sm') +
+      '</button>' +
+      '</div>' +
+      '</div>'
+    )
+  }
+
+  function render(prefer) {
+    var month = fillMonth(prefer || curMonth)
+    var s = summarize(entries, month)
+    $('income').textContent = fmt(s.income)
+    $('expense').textContent = fmt(s.expense)
+    $('balance').textContent = fmt(s.balance)
+
+    var rows = listByMonth(entries, month, filter)
+    $('list').innerHTML = rows.length
+      ? rows.map(rowHtml).join('')
+      : '<div class="empty"><span class="big">' + svgIcon('peach', 'peach-lg') + '</span>这个月还没有记录<br>点上面的按钮记下第一笔吧</div>'
+  }
+
+  // ---------------- 记账弹层 ----------------
+  function catList(type) {
+    var base = (CATS[type] || ['其他']).slice()
+    var extra = (customCats[type] || []).filter(function (n) {
+      return base.indexOf(n) < 0
+    })
+    return base.concat(extra)
+  }
+
+  function buildCatGrid() {
+    var cats = catList(formType)
+    if (cats.indexOf(chosenCat[formType]) < 0) chosenCat[formType] = cats[0]
+    $('catGrid').style.gridTemplateColumns = 'repeat(' + (cats.length >= 8 ? 4 : cats.length) + ', 1fr)'
+    $('catGrid').innerHTML = cats
+      .map(function (c) {
+        var on = c === chosenCat[formType]
+        return (
+          '<button class="cat' + (on ? ' active' : '') + '" data-cat="' + esc(c) + '">' +
+          svgIcon(ICON_BY_NAME[c] || 'dots') +
+          '<span>' + esc(c) + '</span>' +
+          '</button>'
+        )
+      })
+      .join('')
+    syncCustomCat()
+  }
+
+  // 选中「其他 / 其他退款」时才出现自定义分类输入框
+  function syncCustomCat() {
+    var other = isOtherCat(chosenCat[formType])
+    $('customCatBox').classList.toggle('show', other)
+    if (!other) {
+      customName = ''
+      $('customCat').value = ''
+    } else {
+      $('customCat').value = customName
+    }
+  }
+
+  function setType(t) {
+    formType = t
+    customName = ''
+    var segs = document.querySelectorAll('.seg')
+    for (var i = 0; i < segs.length; i++) {
+      segs[i].classList.toggle('active', segs[i].getAttribute('data-type') === t)
+    }
+    $('formTitle').textContent = t === 'expense' ? '记一笔支出' : t === 'income' ? '记一笔收入' : '登记一笔退款'
+    $('refundBox').classList.toggle('hidden', t !== 'refund')
+    buildCatGrid()
+    if (t === 'refund') fillRefundTargets()
+  }
+
+  function refundTargets() {
+    return entries
+      .filter(function (e) {
+        return e.type === 'expense' && refundableOf(entries, e) > 0
+      })
+      .sort(function (a, b) {
+        return String(b.date).localeCompare(String(a.date)) || b.created - a.created
+      })
+  }
+
+  function refundLabel(e) {
+    return (
+      e.date + ' · ' + e.category + (e.memo ? ' ' + e.memo : '') + ' · ' + fmt(e.cents) +
+      '（已退 ' + fmt(refundedOf(entries, e.id)) + '）'
+    )
+  }
+
+  function fillRefundTargets() {
+    var list = refundTargets()
+    chosenRefund = ''
+    $('refundText').textContent = list.length ? '选择要退的那笔支出' : '暂无可退款的支出'
+    $('refundSearch').value = ''
+    renderRefundItems('')
+  }
+
+  function renderRefundItems(keyword) {
+    var list = refundTargets()
+    var k = String(keyword || '').trim()
+    if (k) {
+      list = list.filter(function (e) {
+        return (e.category + ' ' + (e.memo || '') + ' ' + fmt(e.cents) + ' ' + e.date).indexOf(k) >= 0
+      })
+    }
+    $('refundList').innerHTML = list.length
+      ? list
+          .map(function (e) {
+            var on = e.id === chosenRefund
+            return (
+              '<button type="button" class="dd-item' + (on ? ' on' : '') + '" data-refund="' + esc(e.id) + '">' +
+              svgIcon(iconOf(e), 'sm') +
+              '<span class="dd-item-main">' + esc(refundLabel(e)) + '</span>' +
+              '</button>'
+            )
+          })
+          .join('')
+      : '<div class="dd-empty">' + (k ? '没搜到，换个词试试' : '暂无可退款的支出') + '</div>'
+  }
+
+  // ---------------- 日期日历 ----------------
+  function pad2(n) {
+    return n < 10 ? '0' + n : '' + n
+  }
+
+  function setDate(v) {
+    chosenDate = v
+    $('dateText').textContent = String(v).replace(/-/g, '/')
+  }
+
+  function openCalendar() {
+    var d = chosenDate.split('-')
+    calYear = Number(d[0]) || Number(dateNow().slice(0, 4))
+    calMonth = (Number(d[1]) || 1) - 1
+    buildCalendar()
+  }
+
+  function buildCalendar() {
+    var first = new Date(calYear, calMonth, 1)
+    var startDow = (first.getDay() + 6) % 7
+    var daysInMonth = new Date(calYear, calMonth + 1, 0).getDate()
+    var prevDays = new Date(calYear, calMonth, 0).getDate()
+    var today = dateNow()
+    $('calTitle').textContent = calYear + ' 年 ' + (calMonth + 1) + ' 月'
+    var html = ''
+    for (var i = 0; i < startDow; i++) {
+      html += '<button type="button" class="cal-day other" disabled>' + (prevDays - startDow + 1 + i) + '</button>'
+    }
+    for (var d = 1; d <= daysInMonth; d++) {
+      var ds = calYear + '-' + pad2(calMonth + 1) + '-' + pad2(d)
+      html +=
+        '<button type="button" class="cal-day' + (ds === today ? ' today' : '') + (ds === chosenDate ? ' on' : '') +
+        '" data-day="' + ds + '">' + d + '</button>'
+    }
+    var rest = (7 - ((startDow + daysInMonth) % 7)) % 7
+    for (var j = 1; j <= rest; j++) {
+      html += '<button type="button" class="cal-day other" disabled>' + j + '</button>'
+    }
+    $('calGrid').innerHTML = html
+  }
+
+  // ---------------- 下拉开关 ----------------
+  var DD_IDS = ['monthDD', 'refundDD', 'dateDD']
+
+  function closeDD(except) {
+    DD_IDS.forEach(function (id) {
+      if (id !== except) $(id).classList.remove('open')
+    })
+  }
+
+  function toggleDD(id) {
+    var el = $(id)
+    var willOpen = !el.classList.contains('open')
+    closeDD(id)
+    el.classList.toggle('open', willOpen)
+    if (!willOpen) return
+    var input = el.querySelector('.dd-input')
+    if (id === 'dateDD') openCalendar()
+    if (id === 'monthDD') {
+      $('monthSearch').value = ''
+      buildMonthItems('')
+    }
+    if (id === 'refundDD') {
+      $('refundSearch').value = ''
+      renderRefundItems('')
+    }
+    if (input) setTimeout(function () { input.focus() }, 80)
+  }
+
+  function openSheet(t) {
+    formType = t
+    customName = ''
+    $('amount').value = ''
+    $('memo').value = ''
+    $('customCat').value = ''
+    setDate(dateNow())
+    fillRefundTargets()
+    setType(t)
+    closeDD()
+    $('mask').classList.add('show')
+    $('sheet').classList.add('show')
+    document.body.classList.add('lock')
+    document.documentElement.classList.add('lock')
+    setTimeout(function () {
+      $('amount').focus()
+    }, 260)
+  }
+
+  function closeSheet() {
+    closeDD()
+    $('mask').classList.remove('show')
+    $('sheet').classList.remove('show')
+    document.body.classList.remove('lock')
+    document.documentElement.classList.remove('lock')
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur()
+  }
+
+  function saveEntry() {
+    var cents = toCents($('amount').value)
+    if (!cents) {
+      toast('请输入大于 0 的金额')
+      return
+    }
+    var refundFor = null
+    if (formType === 'refund') {
+      var target = null
+      for (var i = 0; i < entries.length; i++) if (entries[i].id === chosenRefund) target = entries[i]
+      if (!target) {
+        toast('请先选择一笔原支出')
+        return
+      }
+      var left = refundableOf(entries, target)
+      if (cents > left) {
+        toast('退款超过这笔支出尚未退回的 ' + fmt(left))
+        return
+      }
+      refundFor = target.id
+    }
+    var cat = chosenCat[formType] || (CATS[formType] || ['其他'])[0]
+    if (isOtherCat(cat) && String(customName || '').trim()) {
+      cat = customName.trim()
+      rememberCustom(formType, cat)
+      chosenCat[formType] = cat
+      customName = ''
+    }
+    var entry = {
+      id: newId(),
+      type: formType,
+      cents: cents,
+      category: cat,
+      date: chosenDate || dateNow(),
+      memo: $('memo').value.trim(),
+      refundFor: refundFor,
+      created: Date.now()
+    }
+    try {
+      store.add(entry)
+      reload()
+      closeSheet()
+      render()
+      toast('已保存，金额精确到分')
+    } catch (e) {
+      toast('保存失败：' + (e.message || e))
+    }
+  }
+
+  function removeOne(id) {
+    var x = null
+    for (var i = 0; i < entries.length; i++) if (entries[i].id === id) x = entries[i]
+    if (!x) return
+    var linked = x.type === 'expense'
+      ? entries.filter(function (e) {
+          return e.type === 'refund' && e.refundFor === id
+        })
+      : []
+    var msg = '确定删除这条记录吗？'
+    if (linked.length) msg += '\n这笔支出关联了 ' + linked.length + ' 条退款，会一并删除，避免账目失真。'
+    if (!window.confirm(msg)) return
+    store.remove(id)
+    reload()
+    render()
+    toast('已删除')
+  }
+
+  // ---------------- 备份 ----------------
+  function buildBackup() {
+    return JSON.stringify(
+      { app: '桃气记账', version: 1, exportedAt: new Date().toISOString(), storage: store.name, entries: entries },
+      null,
+      2
+    )
+  }
+
+  function exportData() {
+    var text = buildBackup()
+    var name = '桃气记账备份-' + dateNow() + '.json'
+    if (BK) {
+      if (BK.saveBackup) {
+        var path = BK.saveBackup(name, text)
+        if (path) {
+          toast('已保存到 ' + path)
+          return
+        }
+      }
+      if (BK.copy) {
+        BK.copy(text)
+        toast('备份内容已复制到剪贴板')
+        return
+      }
+    }
+    try {
+      var blob = new Blob([text], { type: 'application/json' })
+      var a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = name
+      a.click()
+      setTimeout(function () {
+        URL.revokeObjectURL(a.href)
+      }, 1000)
+      toast('备份文件已导出')
+    } catch (e) {
+      toast('导出失败：' + (e.message || e))
+    }
+  }
+
+  function parseBackup(text) {
+    var data = JSON.parse(text)
+    var arr = Array.isArray(data) ? data : data && data.entries
+    if (!Array.isArray(arr)) throw new Error('bad backup')
+    return arr
+      .filter(function (x) {
+        return x && ['expense', 'income', 'refund'].indexOf(x.type) >= 0
+      })
+      .filter(function (x) {
+        return Number.isInteger(x.cents) && x.cents > 0
+      })
+      .filter(function (x) {
+        return typeof x.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.date)
+      })
+      .map(function (x) {
+        return {
+          id: String(x.id || '') || newId(),
+          type: x.type,
+          cents: x.cents,
+          category: String(x.category || '其他'),
+          date: x.date,
+          memo: String(x.memo || ''),
+          refundFor: x.refundFor || x.refund_for || null,
+          created: Number(x.created) || Date.now()
+        }
+      })
+  }
+
+  function applyImport(text) {
+    var list
+    try {
+      list = parseBackup(text)
+    } catch (e) {
+      toast('文件格式不正确，未能导入')
+      return
+    }
+    if (!list.length) {
+      toast('备份里没有可导入的记录')
+      return
+    }
+    if (!window.confirm('导入会替换本机当前账目（共 ' + list.length + ' 条），建议先导出备份。确定继续吗？')) return
+    try {
+      store.replaceAll(list)
+      var months = list
+        .map(function (e) {
+          return String(e.date).slice(0, 7)
+        })
+        .sort()
+      reload()
+      render(months[months.length - 1] || monthNow())
+      toast('导入完成，共 ' + list.length + ' 条')
+    } catch (e) {
+      toast('导入失败：' + (e.message || e))
+    }
+  }
+
+  function importData() {
+    if (BK && BK.paste) {
+      var text = BK.paste() || ''
+      if (!text) {
+        toast('剪贴板是空的：先复制备份 JSON 再导入')
+        return
+      }
+      applyImport(text)
+      return
+    }
+    $('importFile').click()
+  }
+
+  // ---------------- 事件 ----------------
+  function bind() {
+    $('today').textContent = dateNow()
+
+    var opens = document.querySelectorAll('[data-open]')
+    for (var i = 0; i < opens.length; i++) {
+      opens[i].addEventListener('click', function () {
+        openSheet(this.getAttribute('data-open'))
+      })
+    }
+
+    var segs = document.querySelectorAll('.seg')
+    for (var j = 0; j < segs.length; j++) {
+      segs[j].addEventListener('click', function () {
+        setType(this.getAttribute('data-type'))
+      })
+    }
+
+    var chips = document.querySelectorAll('.chip')
+    for (var k = 0; k < chips.length; k++) {
+      chips[k].addEventListener('click', function () {
+        filter = this.getAttribute('data-filter')
+        for (var n = 0; n < chips.length; n++) chips[n].classList.toggle('active', chips[n] === this)
+        render()
+      })
+    }
+
+    $('catGrid').addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('.cat') : null
+      if (!btn) return
+      chosenCat[formType] = btn.getAttribute('data-cat')
+      var all = $('catGrid').querySelectorAll('.cat')
+      for (var i = 0; i < all.length; i++) all[i].classList.toggle('active', all[i] === btn)
+      syncCustomCat()
+      if (isOtherCat(chosenCat[formType])) {
+        setTimeout(function () {
+          $('customCat').focus()
+        }, 120)
+      }
+    })
+
+    $('customCat').addEventListener('input', function () {
+      customName = this.value
+    })
+
+    // 月份：可搜索下拉
+    $('monthBtn').addEventListener('click', function (e) {
+      e.stopPropagation()
+      toggleDD('monthDD')
+    })
+    $('monthSearch').addEventListener('click', function (e) {
+      e.stopPropagation()
+    })
+    $('monthSearch').addEventListener('input', function () {
+      buildMonthItems(this.value)
+    })
+    $('monthList').addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('[data-month]') : null
+      if (!btn) return
+      closeDD()
+      render(btn.getAttribute('data-month'))
+    })
+
+    // 退款：可搜索下拉
+    $('refundBtn').addEventListener('click', function (e) {
+      e.stopPropagation()
+      toggleDD('refundDD')
+    })
+    $('refundSearch').addEventListener('click', function (e) {
+      e.stopPropagation()
+    })
+    $('refundSearch').addEventListener('input', function () {
+      renderRefundItems(this.value)
+    })
+    $('refundList').addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('[data-refund]') : null
+      if (!btn) return
+      chosenRefund = btn.getAttribute('data-refund')
+      var x = null
+      for (var i = 0; i < entries.length; i++) if (entries[i].id === chosenRefund) x = entries[i]
+      $('refundText').textContent = x ? refundLabel(x) : '选择要退的那笔支出'
+      renderRefundItems($('refundSearch').value)
+      closeDD()
+    })
+
+    // 日期：自绘日历
+    $('dateBtn').addEventListener('click', function (e) {
+      e.stopPropagation()
+      toggleDD('dateDD')
+    })
+    $('calPrev').addEventListener('click', function (e) {
+      e.stopPropagation()
+      calMonth--
+      if (calMonth < 0) {
+        calMonth = 11
+        calYear--
+      }
+      buildCalendar()
+    })
+    $('calNext').addEventListener('click', function (e) {
+      e.stopPropagation()
+      calMonth++
+      if (calMonth > 11) {
+        calMonth = 0
+        calYear++
+      }
+      buildCalendar()
+    })
+    $('calGrid').addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('[data-day]') : null
+      if (!btn) return
+      setDate(btn.getAttribute('data-day'))
+      buildCalendar()
+      closeDD()
+    })
+    var quicks = document.querySelectorAll('.cal-quick button')
+    for (var qi = 0; qi < quicks.length; qi++) {
+      quicks[qi].addEventListener('click', function (e) {
+        e.stopPropagation()
+        var back = Number(this.getAttribute('data-quick')) || 0
+        var d = new Date()
+        d.setDate(d.getDate() - back)
+        setDate(d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()))
+        openCalendar()
+        closeDD()
+      })
+    }
+
+    // 点空白处收起所有下拉
+    document.addEventListener('click', function (e) {
+      var inside = e.target.closest && e.target.closest('.dd')
+      if (!inside) closeDD()
+    })
+
+    $('btnClose').addEventListener('click', closeSheet)
+    $('btnSave').addEventListener('click', saveEntry)
+    $('btnExport').addEventListener('click', exportData)
+    $('btnImport').addEventListener('click', importData)
+    $('mask').addEventListener('click', closeSheet)
+
+    $('list').addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('[data-del]') : null
+      if (btn) removeOne(btn.getAttribute('data-del'))
+    })
+
+    $('importFile').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0]
+      if (!f) return
+      var reader = new FileReader()
+      reader.onload = function () {
+        applyImport(String(reader.result))
+      }
+      reader.readAsText(f)
+      e.target.value = ''
+    })
+
+    // 输入框获得焦点时滚进可视区（避免被键盘挡住）
+    var fields = document.querySelectorAll('#amount, #memo, #customCat')
+    for (var m = 0; m < fields.length; m++) {
+      fields[m].addEventListener('focus', function () {
+        var el = this
+        setTimeout(function () {
+          if (el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        }, 320)
+      })
+    }
+
+    // 页面上半屏向下滑动 → 快速记账
+    document.addEventListener(
+      'touchstart',
+      function (e) {
+        if (e.touches.length === 1) startY = e.touches[0].clientY
+      },
+      { passive: true }
+    )
+    document.addEventListener(
+      'touchend',
+      function (e) {
+        if (startY === null) return
+        var end = e.changedTouches && e.changedTouches[0]
+        var dy = end ? end.clientY - startY : 0
+        var busy = $('sheet').classList.contains('show')
+        if (startY < 95 && dy > 95 && !busy) openSheet('expense')
+        startY = null
+      },
+      { passive: true }
+    )
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && $('sheet').classList.contains('show')) closeSheet()
+    })
+  }
+
+  function init() {
+    $('storageNote').textContent =
+      '账目保存在本机「' + store.name + '」，不会自动上传。建议定期「导出」保存 JSON 备份；换手机或清理数据前先备份一次。'
+    reload()
+    chosenCat.expense = (CATS.expense || ['其他'])[0]
+    setDate(dateNow())
+    bind()
+    render()
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init)
+  else init()
+})()
+
+</script>
+</body>
+</html>

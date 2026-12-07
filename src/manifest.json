@@ -1,0 +1,47 @@
+{
+  "name": "桃气记账",
+  "appid": "",
+  "description": "本地记账：收支、退款、月度统计、JSON 备份",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "app-plus": {
+    "usingComponents": true,
+    "nvueStyleCompiler": "uni-app",
+    "compilerVersion": 3,
+    "splashscreen": {
+      "alwaysShowBeforeRender": true,
+      "waiting": true,
+      "autoclose": true,
+      "delay": 0
+    },
+    "modules": {},
+    "distribute": {
+      "android": {
+        "minSdkVersion": 21,
+        "targetSdkVersion": 34,
+        "permissions": []
+      },
+      "ios": {},
+      "sdkConfigs": {}
+    },
+    "screenOrientation": ["portrait-primary"]
+  },
+  "quickapp": {},
+  "mp-weixin": {
+    "appid": "",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "minified": true
+    },
+    "usingComponents": true
+  },
+  "h5": {
+    "title": "桃气记账",
+    "router": {
+      "mode": "hash"
+    }
+  },
+  "vueVersion": "3"
+}

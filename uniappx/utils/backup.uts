@@ -1,0 +1,102 @@
+/**
+ * 备份：导出一份 JSON 文本到剪贴板，导入时从剪贴板读回来。
+ *
+ * 用剪贴板而不是文件，是因为它在 Android / iOS / Web / 小程序上行为一致，
+ * 不涉及存储权限，也不需要用户去找下载目录。要发到微信、备忘录、邮箱都行。
+ */
+
+import { Entry, newId, TYPE_EXPENSE, TYPE_INCOME, TYPE_REFUND, isDateText } from './ledger.uts'
+import { loadEntries, replaceAll } from './db.uts'
+
+export function buildBackupText(): string {
+	const head = '{"app":"taoqi-ledger","version":1,"exportedAt":"' + new Date().toISOString() + '","entries":'
+	return head + JSON.stringify(loadEntries()) + '}'
+}
+
+function strOf(o: UTSJSONObject, key: string): string {
+	const v = o.getString(key)
+	return v == null ? '' : (v as string)
+}
+
+function numOf(o: UTSJSONObject, key: string): number {
+	const v = o.getNumber(key)
+	return v == null ? 0 : (v as number)
+}
+
+/** 逐条校验，坏数据直接跳过，返回能用的账目 */
+export function parseBackupText(text: string): Entry[] {
+	const out: Entry[] = []
+	let raw = text.trim()
+	if (raw.length == 0) return out
+	let arr: Array<any> | null = null
+	try {
+		const parsed = JSON.parse(raw)
+		if (parsed == null) return out
+		if (raw.substring(0, 1) == '[') {
+			arr = parsed as Array<any>
+		} else {
+			const o = parsed as UTSJSONObject
+			arr = o.getArray<any>('entries')
+		}
+	} catch (e) {
+		console.log('备份不是合法 JSON')
+		return out
+	}
+	if (arr == null) return out
+	for (let i = 0; i < arr.length; i++) {
+		const o = arr[i] as UTSJSONObject
+		if (o == null) continue
+		const type = strOf(o, 'type')
+		if (type != TYPE_EXPENSE && type != TYPE_INCOME && type != TYPE_REFUND) continue
+		const cents = numOf(o, 'cents')
+		if (cents <= 0 || Math.floor(cents) != cents) continue
+		const date = strOf(o, 'date')
+		if (!isDateText(date)) continue
+		let refundFor = strOf(o, 'refund_for')
+		if (refundFor.length == 0) refundFor = strOf(o, 'refundFor')
+		const e = {
+			id: strOf(o, 'id').length > 0 ? strOf(o, 'id') : newId(),
+			type: type,
+			cents: cents,
+			category: strOf(o, 'category').length > 0 ? strOf(o, 'category') : '其他',
+			date: date,
+			memo: strOf(o, 'memo'),
+			refund_for: refundFor,
+			created: numOf(o, 'created') > 0 ? numOf(o, 'created') : Date.now()
+		} as Entry
+		out.push(e)
+	}
+	return out
+}
+
+/** 导出：把 JSON 放进剪贴板 */
+export function exportToClipboard(done: (ok: boolean, msg: string) => void) {
+	const text = buildBackupText()
+	uni.setClipboardData({
+		data: text,
+		success: () => {
+			done(true, '备份已复制到剪贴板，粘到备忘录或聊天窗口里保存')
+		},
+		fail: () => {
+			done(false, '复制失败，换个方式保存吧')
+		}
+	})
+}
+
+/** 导入：从剪贴板读 JSON，覆盖现有数据 */
+export function importFromClipboard(done: (count: number, err: string) => void) {
+	uni.getClipboardData({
+		success: (res) => {
+			const list = parseBackupText(res.data)
+			if (list.length == 0) {
+				done(0, '剪贴板里没找到可用的账目数据')
+				return
+			}
+			replaceAll(list)
+			done(list.length, '')
+		},
+		fail: () => {
+			done(0, '读不到剪贴板内容')
+		}
+	})
+}

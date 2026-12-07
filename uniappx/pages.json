@@ -1,0 +1,18 @@
+{
+	"pages": [
+		{
+			"path": "pages/index/index",
+			"style": {
+				"navigationStyle": "custom",
+				"backgroundColor": "#fff7fa",
+				"disableScroll": true
+			}
+		}
+	],
+	"globalStyle": {
+		"navigationStyle": "custom",
+		"backgroundColor": "#fff7fa",
+		"backgroundColorTop": "#fff7fa",
+		"backgroundColorBottom": "#fff7fa"
+	}
+}

@@ -1,0 +1,192 @@
+/**
+ * 存储层：uni-app x 的键值存储（uni.setStorageSync / getStorageSync）
+ *
+ * 为什么先用键值存储：
+ * - uni-app x 目前没有内置的 SQLite API，App 端要连 SQLite 得额外引一个 UTS 原生插件
+ *   （插件市场的 u-sqlite / z-db，或自己写 utssdk）；
+ * - 记账是小数据量场景（一年几千条也才几百 KB），键值存储里放一个 JSON 数组完全够用，
+ *   换手机时通过「导出 / 导入」搬数据；
+ * - 这里的读写都收口在 loadEntries / saveEntries 两个函数里，将来换 SQLite 只改这一个文件。
+ *
+ * 想换成真 SQLite 时，把下面的实现替换掉即可（接口不变）：
+ *   loadEntries()      -> SELECT * FROM entries ORDER BY date DESC, created DESC
+ *   saveEntries(list)  -> 事务里 DELETE + 批量 INSERT（参考 .tools/h5/mock-bridge.js 里的 SQL 形态）
+ * 具体 SQL 与表结构见项目根 .tools/h5/page.js 的 insertSql/selectSql。
+ */
+
+import { Entry, dateNow, newId, isDateText } from './ledger.uts'
+
+const ENTRIES_KEY = 'taoqi-ledger-v1'
+const CUSTOM_KEY = 'taoqi-custom-cats-v1'
+
+/** 界面上显示「账目保存在本机 xxx」用 */
+export function backendName(): string {
+	return '本机存储'
+}
+
+function readRaw(key: string): string {
+	try {
+		const v = uni.getStorageSync(key)
+		if (v != null && typeof v == 'string') {
+			return v as string
+		}
+	} catch (e) {
+		console.log('读取本地数据失败：' + key)
+	}
+	return ''
+}
+
+function writeRaw(key: string, value: string) {
+	try {
+		uni.setStorageSync(key, value)
+	} catch (e) {
+		console.log('写入本地数据失败：' + key)
+	}
+}
+
+function strOf(o: UTSJSONObject, key: string): string {
+	const v = o.getString(key)
+	return v == null ? '' : (v as string)
+}
+
+function numOf(o: UTSJSONObject, key: string): number {
+	const v = o.getNumber(key)
+	return v == null ? 0 : (v as number)
+}
+
+function parseEntries(raw: string): Entry[] {
+	const list: Entry[] = []
+	if (raw.length == 0) return list
+	try {
+		const parsed = JSON.parse(raw)
+		if (parsed == null) return list
+		const arr = parsed as Array<any>
+		for (let i = 0; i < arr.length; i++) {
+			const o = arr[i] as UTSJSONObject
+			if (o == null) continue
+			const type = strOf(o, 'type')
+			if (type != 'expense' && type != 'income' && type != 'refund') continue
+			const cents = numOf(o, 'cents')
+			if (cents <= 0) continue
+			const date = strOf(o, 'date')
+			if (!isDateText(date)) continue
+			const e = {
+				id: strOf(o, 'id').length > 0 ? strOf(o, 'id') : newId(),
+				type: type,
+				cents: Math.floor(cents),
+				category: strOf(o, 'category').length > 0 ? strOf(o, 'category') : '其他',
+				date: date,
+				memo: strOf(o, 'memo'),
+				refund_for: strOf(o, 'refund_for'),
+				created: numOf(o, 'created') > 0 ? numOf(o, 'created') : Date.now()
+			} as Entry
+			list.push(e)
+		}
+	} catch (e) {
+		console.log('解析本地账目失败，已跳过')
+	}
+	return list
+}
+
+export function loadEntries(): Entry[] {
+	return parseEntries(readRaw(ENTRIES_KEY))
+}
+
+export function saveEntries(list: Entry[]) {
+	writeRaw(ENTRIES_KEY, JSON.stringify(list))
+}
+
+export function addEntry(e: Entry) {
+	const list = loadEntries()
+	list.push(e)
+	saveEntries(list)
+}
+
+/** 删除一条；如果它是支出，连带删掉挂在它名下的退款，避免账目失真 */
+export function removeEntry(id: string): number {
+	const list = loadEntries()
+	const keep: Entry[] = []
+	let removed = 0
+	for (let i = 0; i < list.length; i++) {
+		const e = list[i]
+		if (e.id == id || e.refund_for == id) {
+			removed++
+		} else {
+			keep.push(e)
+		}
+	}
+	saveEntries(keep)
+	return removed
+}
+
+/** 整表替换（导入备份用） */
+export function replaceAll(list: Entry[]) {
+	saveEntries(list)
+}
+
+export function newEntry(type: string, cents: number, category: string, date: string, memo: string, refundFor: string): Entry {
+	const e = {
+		id: newId(),
+		type: type,
+		cents: cents,
+		category: category,
+		date: date,
+		memo: memo,
+		refund_for: refundFor,
+		created: Date.now()
+	} as Entry
+	return e
+}
+
+/* ---------------- 自定义分类（只存名字，属于界面偏好，不进备份主体） ---------------- */
+
+export type CustomCats = {
+	expense: string[]
+	income: string[]
+	refund: string[]
+}
+
+function parseCustom(raw: string): CustomCats {
+	const out = { expense: [] as string[], income: [] as string[], refund: [] as string[] } as CustomCats
+	if (raw.length == 0) return out
+	try {
+		const parsed = JSON.parse(raw)
+		if (parsed == null) return out
+		const o = parsed as UTSJSONObject
+		out.expense = strArray(o.getArray<string>('expense'))
+		out.income = strArray(o.getArray<string>('income'))
+		out.refund = strArray(o.getArray<string>('refund'))
+	} catch (e) {
+		console.log('解析自定义分类失败')
+	}
+	return out
+}
+
+function strArray(src: string[] | null): string[] {
+	const out: string[] = []
+	if (src == null) return out
+	for (let i = 0; i < src.length; i++) {
+		const s = src[i]
+		if (s == null) continue
+		if ((s as string).length > 0 && out.indexOf(s as string) < 0) out.push(s as string)
+	}
+	return out
+}
+
+export function loadCustomCats(): CustomCats {
+	return parseCustom(readRaw(CUSTOM_KEY))
+}
+
+export function rememberCustom(type: string, name: string) {
+	const name2 = name.trim()
+	if (name2.length == 0) return
+	const cats = loadCustomCats()
+	let list = cats.expense
+	if (type == 'income') list = cats.income
+	if (type == 'refund') list = cats.refund
+	const idx = list.indexOf(name2)
+	if (idx >= 0) list.splice(idx, 1)
+	list.unshift(name2)
+	while (list.length > 6) list.pop()
+	writeRaw(CUSTOM_KEY, JSON.stringify(cats))
+}

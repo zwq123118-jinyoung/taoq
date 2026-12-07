@@ -1,0 +1,223 @@
+/**
+ * 账目规则（纯逻辑，不碰存储、不碰界面）
+ * 与 WebView 壳里的 .tools/h5/ledger.js 一一对应：
+ * 金额一律用「分」存整数，避免 0.1 + 0.2 这种浮点误差。
+ */
+
+export type Entry = {
+	id: string
+	type: string // expense | income | refund
+	cents: number
+	category: string
+	date: string // YYYY-MM-DD
+	memo: string
+	refund_for: string // 退款时指向被退的那笔支出 id
+	created: number
+}
+
+export type Summary = {
+	income: number
+	expense: number // 已扣掉退款
+	rawExpense: number
+	refund: number
+	balance: number
+}
+
+export const TYPE_EXPENSE = 'expense'
+export const TYPE_INCOME = 'income'
+export const TYPE_REFUND = 'refund'
+
+export const EXPENSE_CATS: string[] = ['餐饮', '交通', '购物', '日用', '娱乐', '学习', '医疗', '其他']
+export const INCOME_CATS: string[] = ['工资', '兼职', '红包', '理财收益', '其他']
+export const REFUND_CATS: string[] = ['购物退款', '订单退款', '其他退款']
+
+export const FILTER_ALL = 'all'
+
+export function catsOf(type: string): string[] {
+	if (type == TYPE_INCOME) return INCOME_CATS
+	if (type == TYPE_REFUND) return REFUND_CATS
+	return EXPENSE_CATS
+}
+
+export function typeLabel(type: string): string {
+	if (type == TYPE_INCOME) return '收入'
+	if (type == TYPE_REFUND) return '退款'
+	return '支出'
+}
+
+/** 分类 → 图标名（对应 static/icons/ic-<名字>-<配色>.png，和 H5 的 SVG sprite 是同一套线条） */
+export function iconOf(category: string): string {
+	if (category == '餐饮') return 'food'
+	if (category == '交通') return 'bus'
+	if (category == '购物') return 'bag'
+	if (category == '日用') return 'home'
+	if (category == '娱乐') return 'game'
+	if (category == '学习') return 'book'
+	if (category == '医疗') return 'pill'
+	if (category == '工资') return 'wallet'
+	if (category == '兼职') return 'clock'
+	if (category == '红包') return 'gift'
+	if (category == '理财收益') return 'chart'
+	if (category == '购物退款') return 'box'
+	if (category == '订单退款') return 'receipt'
+	if (category == '其他退款') return 'refund'
+	return 'dots'
+}
+
+/** 账目类型 → 图标配色（支出绿 / 收入琥珀 / 退款蓝，和 H5 一致） */
+export function iconColorOf(type: string): string {
+	if (type == TYPE_INCOME) return 'amber'
+	if (type == TYPE_REFUND) return 'blue'
+	return 'green'
+}
+
+/** 拼出图标文件路径 */
+export function iconPath(category: string, color: string): string {
+	return '/static/icons/ic-' + iconOf(category) + '-' + color + '.png'
+}
+
+export function isOtherCat(category: string): boolean {
+	return category == '其他' || category == '其他退款'
+}
+
+export function pad2(n: number): string {
+	return n < 10 ? '0' + n.toString() : n.toString()
+}
+
+export function dateNow(): string {
+	const d = new Date()
+	return d.getFullYear().toString() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate())
+}
+
+export function monthNow(): string {
+	return dateNow().substring(0, 7)
+}
+
+export function monthOf(date: string): string {
+	return date.length >= 7 ? date.substring(0, 7) : monthNow()
+}
+
+/**
+ * 校验「YYYY-MM-DD」文本（只认数字与两个短横线）。
+ * 导入备份、读本地存储都要用它，否则 2026/12/03 这种也会被判成合法。
+ */
+export function isDateText(s: string): boolean {
+	if (s.length != 10) return false
+	if (s.substring(4, 5) != '-' || s.substring(7, 8) != '-') return false
+	const digits = '0123456789'
+	for (let i = 0; i < 10; i++) {
+		if (i == 4 || i == 7) continue
+		if (digits.indexOf(s.substring(i, i + 1)) < 0) return false
+	}
+	return true
+}
+
+/** 在某个日期上加减天数，返回 YYYY-MM-DD */
+export function shiftDay(date: string, delta: number): string {
+	const parts = date.split('-')
+	if (parts.length != 3) return dateNow()
+	const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]))
+	d.setDate(d.getDate() + delta)
+	return d.getFullYear().toString() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate())
+}
+
+/** 金额文本（元）转分；非法或 <= 0 返回 -1 */
+export function toCents(input: string): number {
+	let raw = input.trim()
+	if (raw.length == 0) return -1
+	if (raw.indexOf(',') >= 0) raw = raw.split(',').join('')
+	if (raw.length > 12) return -1
+	const num = parseFloat(raw)
+	if (isNaN(num) || num <= 0) return -1
+	const cents = Math.round(num * 100)
+	if (cents <= 0) return -1
+	return cents
+}
+
+export function fmt(cents: number): string {
+	const neg = cents < 0
+	const v = Math.abs(cents)
+	const yuan = Math.floor(v / 100)
+	const rest = v % 100
+	return (neg ? '-¥' : '¥') + yuan.toString() + '.' + pad2(rest)
+}
+
+export function fmtSigned(cents: number, type: string): string {
+	const sign = type == TYPE_INCOME || type == TYPE_REFUND ? '+' : '-'
+	return sign + fmt(Math.abs(cents))
+}
+
+export function newId(): string {
+	return Date.now().toString(36) + Math.random().toString(36).substring(2, 6)
+}
+
+/** 已退给某笔支出的总额（分） */
+export function refundedOf(entries: Entry[], expenseId: string): number {
+	let sum = 0
+	for (let i = 0; i < entries.length; i++) {
+		const e = entries[i]
+		if (e.type == TYPE_REFUND && e.refund_for == expenseId) sum += e.cents
+	}
+	return sum
+}
+
+/** 这笔支出还能退多少（分）；收入/退款本身不可退，返回 0 */
+export function refundableOf(entries: Entry[], expense: Entry): number {
+	if (expense.type != TYPE_EXPENSE) return 0
+	return Math.max(0, expense.cents - refundedOf(entries, expense.id))
+}
+
+export function summarize(entries: Entry[], month: string): Summary {
+	let income = 0
+	let rawExpense = 0
+	let refund = 0
+	for (let i = 0; i < entries.length; i++) {
+		const e = entries[i]
+		if (monthOf(e.date) != month) continue
+		if (e.type == TYPE_INCOME) income += e.cents
+		if (e.type == TYPE_EXPENSE) rawExpense += e.cents
+		if (e.type == TYPE_REFUND) refund += e.cents
+	}
+	const expense = Math.max(0, rawExpense - refund)
+	const s = {
+		income: income,
+		expense: expense,
+		rawExpense: rawExpense,
+		refund: refund,
+		balance: income - expense
+	} as Summary
+	return s
+}
+
+export function monthOfEntry(e: Entry): string {
+	return monthOf(e.date)
+}
+
+/** 某月账目，按日期倒序（同一天按创建时间倒序） */
+export function listByMonth(entries: Entry[], month: string, filter: string): Entry[] {
+	const out: Entry[] = []
+	for (let i = 0; i < entries.length; i++) {
+		const e = entries[i]
+		if (monthOf(e.date) != month) continue
+		if (filter != FILTER_ALL && filter != e.type) continue
+		out.push(e)
+	}
+	out.sort((a: Entry, b: Entry): number => {
+		if (a.date != b.date) return a.date < b.date ? 1 : -1
+		return b.created - a.created
+	})
+	return out
+}
+
+/** 汇总成「月份 → 收入/支出」用于列表头（暂未用，留着做统计页） */
+export function monthsOf(entries: Entry[]): string[] {
+	const set: string[] = []
+	for (let i = 0; i < entries.length; i++) {
+		const m = monthOf(entries[i].date)
+		if (set.indexOf(m) < 0) set.push(m)
+	}
+	const cur = monthNow()
+	if (set.indexOf(cur) < 0) set.push(cur)
+	set.sort((a: string, b: string): number => (a < b ? 1 : -1))
+	return set
+}

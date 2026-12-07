@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#fff6f8">
+<title>桃气记账</title>
+<style>
+/*__STYLE__*/
+</style>
+</head>
+<body>
+
+<!-- 手绘感图标库（内联 sprite，不依赖字体与网络） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-peach" viewBox="0 0 24 24"><path d="M12 7.5C10.8 6.4 9.1 5.8 7.5 6.2 5.1 6.8 3.6 9 3.6 11.6c0 4.2 3.6 7.7 8.4 7.7s8.4-3.5 8.4-7.7c0-2.6-1.5-4.8-3.9-5.4-1.6-.4-3.3.2-4.5 1.3Z" fill="#ff8fae" stroke="#d95f84" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 8.6c.6 2.6.7 5.2.3 7.9" fill="none" stroke="#d95f84" stroke-width="1.05" stroke-linecap="round" opacity=".8"/><path d="M12.5 7.2c.4-1.7 1.9-2.7 3.5-2.4-.2 1.7-1.5 2.9-3.2 3Z" fill="#7ccda4" stroke="#4f9d77" stroke-width=".95" stroke-linejoin="round"/><path d="M11.5 7.2c-.4-1.7-1.9-2.7-3.5-2.4.2 1.7 1.5 2.9 3.2 3Z" fill="#9adfb9" stroke="#4f9d77" stroke-width=".95" stroke-linejoin="round"/><ellipse cx="8.7" cy="11.1" rx="1.25" ry=".95" fill="#fff" opacity=".72"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6.2 8h11.6l-1 11.1a1.7 1.7 0 0 1-1.7 1.5H8.9a1.7 1.7 0 0 1-1.7-1.5L6.2 8Z"/><path d="M9.3 8.2a2.7 2.7 0 0 1 5.4 0"/></symbol>
+  <symbol id="i-yuan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="M8.8 8.6 12 12.6l3.2-4"/><path d="M12 12.6V17"/><path d="M9.4 14.6h5.2"/></symbol>
+  <symbol id="i-refund" viewBox="0 0 24 24"><path d="M20 17.2a6.4 6.4 0 0 0-6.4-6.4H7.4"/><path d="m11.2 6.6-4.2 4.2 4.2 4.2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5.5 12.4 4 4 9-9"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.8 7h14.4"/><path d="M9.4 7V5.7a1.6 1.6 0 0 1 1.6-1.6h2a1.6 1.6 0 0 1 1.6 1.6V7"/><path d="M6.8 7l.9 11.3a1.7 1.7 0 0 0 1.7 1.6h5.2a1.7 1.7 0 0 0 1.7-1.6L17.2 7"/><path d="M10.4 10.8v5.2M13.6 10.8v5.2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4.2v10"/><path d="m8 10.6 4 4 4-4"/><path d="M5 18.6h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 19.4v-10"/><path d="m8 13 4-4 4 4"/><path d="M5 5.4h14"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6.5 9.5 5.5 5 5.5-5"/></symbol>
+  <symbol id="i-food" viewBox="0 0 24 24"><path d="M4.4 13.4h15.2a7.6 7.6 0 0 1-15.2 0Z"/><path d="M8.6 9.8c0-1.5 1-2 1-3.3"/><path d="M12 9.8c0-1.5 1-2 1-3.3"/><path d="M15.4 9.8c0-1.5 1-2 1-3.3"/></symbol>
+  <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4.6" y="5.2" width="14.8" height="11.2" rx="2.8"/><path d="M4.6 10.6h14.8"/><path d="M7.6 16.4v2.2M16.4 16.4v2.2"/><circle cx="8.4" cy="13.4" r=".95" fill="currentColor" stroke="none"/><circle cx="15.6" cy="13.4" r=".95" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4.4 11.4 12 4.8l7.6 6.6"/><path d="M6.6 10v8.6a1.2 1.2 0 0 0 1.2 1.2h8.4a1.2 1.2 0 0 0 1.2-1.2V10"/></symbol>
+  <symbol id="i-game" viewBox="0 0 24 24"><rect x="3.4" y="7.4" width="17.2" height="9.4" rx="4.7"/><path d="M8 10.6v3M6.5 12.1h3"/><circle cx="15.4" cy="11.2" r=".95" fill="currentColor" stroke="none"/><circle cx="17.6" cy="13.2" r=".95" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5.4 5.8A1.7 1.7 0 0 1 7.1 4.1h10.4a1 1 0 0 1 1 1v12.6a1 1 0 0 1-1 1H7.1a1.7 1.7 0 0 0 0 3.4h10.4"/><path d="M9 8.4h6"/></symbol>
+  <symbol id="i-pill" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.1"/><path d="M12 8.4v7.2M8.4 12h7.2"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="7.2" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="16.8" cy="12" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.8" y="7.4" width="16.4" height="10.8" rx="2.6"/><path d="M9.2 7.4V6.1a1.6 1.6 0 0 1 1.6-1.6h2.4a1.6 1.6 0 0 1 1.6 1.6v1.3"/><path d="M3.8 12.2h16.4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.1"/><path d="M12 7.6V12l3 1.9"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="4" y="9.6" width="16" height="10.2" rx="1.8"/><path d="M3.2 9.6h17.6"/><path d="M12 9.6v10.2"/><path d="M12 9.4C9.6 9.4 7.8 8.2 7.8 6.6A2.1 2.1 0 0 1 12 5.6a2.1 2.1 0 0 1 4.2 1c0 1.6-1.8 2.8-4.2 2.8Z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4.4 19.4h15.2"/><path d="m6.8 15.4 3.4-4.2 3 2.4 4.2-5.4"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3.8 19.8 8v8L12 20.2 4.2 16V8Z"/><path d="M4.2 8 12 12.2 19.8 8"/><path d="M12 12.2v8"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6.2 4.6h11.6v15.2l-1.9-1.4-1.9 1.4-1.9-1.4-1.9 1.4-1.9-1.4-1.9 1.4Z"/><path d="M9 8.8h6M9 12.2h6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.2"/><path d="m15.4 15.4 4.2 4.2"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5.6" width="16" height="14.8" rx="3"/><path d="M8.2 3.8v3.4M15.8 3.8v3.4M4 10.4h16"/><circle cx="8.8" cy="14" r=".95" fill="currentColor" stroke="none"/><circle cx="12" cy="14" r=".95" fill="currentColor" stroke="none"/><circle cx="15.2" cy="14" r=".95" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m5 19 .9-3.6L15.4 5.9a1.9 1.9 0 0 1 2.7 0l1.4 1.4a1.9 1.9 0 0 1 0 2.7l-9.5 9.5L6.4 20.4Z"/><path d="m14.2 7.1 3.1 3.1"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="hero">
+    <div class="brand">
+      <span class="logo"><svg class="ic" aria-hidden="true"><use href="#i-peach" xlink:href="#i-peach"></use></svg></span>
+      <div>
+        <h1>桃气记账</h1>
+        <p class="tagline">把每一笔小日子，都记得清清楚楚</p>
+      </div>
+    </div>
+    <span class="date-pill" id="today"></span>
+  </header>
+
+  <section class="card balance-card">
+    <span class="balance-label">本月结余</span>
+    <div class="balance-value" id="balance">¥0.00</div>
+    <div class="balance-stats">
+      <div class="stat">
+        <span class="stat-label">本月收入</span>
+        <span class="stat-value" id="income">¥0.00</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">支出（已扣退款）</span>
+        <span class="stat-value" id="expense">¥0.00</span>
+      </div>
+    </div>
+    <span class="peach-deco"><svg aria-hidden="true"><use href="#i-peach" xlink:href="#i-peach"></use></svg></span>
+  </section>
+
+  <div class="quick">
+    <button class="quick-btn" data-open="expense">
+      <span class="qi mint"><svg class="ic lg"><use href="#i-bag" xlink:href="#i-bag"></use></svg></span>
+      <span>记支出</span>
+    </button>
+    <button class="quick-btn" data-open="income">
+      <span class="qi butter"><svg class="ic lg"><use href="#i-yuan" xlink:href="#i-yuan"></use></svg></span>
+      <span>记收入</span>
+    </button>
+    <button class="quick-btn" data-open="refund">
+      <span class="qi sky"><svg class="ic lg"><use href="#i-refund" xlink:href="#i-refund"></use></svg></span>
+      <span>记退款</span>
+    </button>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>收支明细</h2>
+      <div class="dd month-dd" id="monthDD">
+        <button type="button" class="month-btn" id="monthBtn" aria-haspopup="listbox" aria-label="选择月份">
+          <span id="monthText">2026-12</span>
+          <svg class="ic sm chev"><use href="#i-chevron" xlink:href="#i-chevron"></use></svg>
+        </button>
+        <div class="dd-panel month-panel" id="monthPanel">
+          <div class="dd-search">
+            <svg class="ic sm"><use href="#i-search" xlink:href="#i-search"></use></svg>
+            <input class="dd-input" id="monthSearch" placeholder="搜索月份，如 2026-11" autocomplete="off">
+          </div>
+          <div class="dd-list" id="monthList" role="listbox"></div>
+        </div>
+      </div>
+    </div>
+    <div class="chips">
+      <button class="chip active" data-filter="all">全部</button>
+      <button class="chip" data-filter="expense">支出</button>
+      <button class="chip" data-filter="income">收入</button>
+      <button class="chip" data-filter="refund">退款</button>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>数据与备份</h2>
+      <div class="tools">
+        <button class="ghost-btn" id="btnExport">
+          <svg class="ic sm"><use href="#i-download" xlink:href="#i-download"></use></svg>导出
+        </button>
+        <button class="ghost-btn" id="btnImport">
+          <svg class="ic sm"><use href="#i-upload" xlink:href="#i-upload"></use></svg>导入
+        </button>
+      </div>
+    </div>
+    <p class="note" id="storageNote">账目保存在本机，不会自动上传。</p>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </section>
+
+  <p class="footnote">小提示：在页面上半屏向下滑动，可以快速打开记账面板。金额按「分」保存、显示两位小数；退款需关联原支出，累计退款不能超过原支出金额。</p>
+</div>
+
+<div class="mask" id="mask"></div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+  <span class="handle"></span>
+  <div class="sheet-head">
+    <h3 id="formTitle">记一笔支出</h3>
+    <button class="icon-btn" id="btnClose" aria-label="关闭">
+      <svg class="ic"><use href="#i-close" xlink:href="#i-close"></use></svg>
+    </button>
+  </div>
+
+  <div class="segmented" id="typeTabs">
+    <button class="seg active" data-type="expense">支出</button>
+    <button class="seg" data-type="income">收入</button>
+    <button class="seg" data-type="refund">退款</button>
+  </div>
+
+  <div class="amount-field">
+    <span class="currency">¥</span>
+    <input id="amount" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-label="金额">
+    <span class="unit">元</span>
+  </div>
+
+  <div id="refundBox" class="field hidden">
+    <span class="field-label">关联原支出</span>
+    <div class="dd" id="refundDD">
+      <button type="button" class="dd-btn" id="refundBtn" aria-haspopup="listbox">
+        <svg class="ic sm"><use href="#i-search" xlink:href="#i-search"></use></svg>
+        <span class="dd-text" id="refundText">选择要退的那笔支出</span>
+        <svg class="ic sm chev"><use href="#i-chevron" xlink:href="#i-chevron"></use></svg>
+      </button>
+      <div class="dd-panel" id="refundPanel">
+        <div class="dd-search">
+          <svg class="ic sm"><use href="#i-search" xlink:href="#i-search"></use></svg>
+          <input class="dd-input" id="refundSearch" placeholder="搜分类 / 备注 / 金额" autocomplete="off">
+        </div>
+        <div class="dd-list" id="refundList" role="listbox"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="field">
+    <span class="field-label">分类</span>
+    <div class="cat-grid" id="catGrid"></div>
+    <div class="custom-cat" id="customCatBox">
+      <div class="custom-cat-row">
+        <svg class="ic sm"><use href="#i-pencil" xlink:href="#i-pencil"></use></svg>
+        <input class="dd-input" id="customCat" maxlength="8" placeholder="写一个自己的分类，比如奶茶、宠物" autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <div class="field">
+    <span class="field-label">日期</span>
+    <div class="dd" id="dateDD">
+      <button type="button" class="dd-btn" id="dateBtn">
+        <svg class="ic sm"><use href="#i-calendar" xlink:href="#i-calendar"></use></svg>
+        <span class="dd-text" id="dateText">2026/12/07</span>
+        <svg class="ic sm chev"><use href="#i-chevron" xlink:href="#i-chevron"></use></svg>
+      </button>
+      <div class="dd-panel up cal" id="datePanel">
+        <div class="cal-head">
+          <button type="button" class="cal-nav" id="calPrev" aria-label="上个月">‹</button>
+          <span class="cal-title" id="calTitle">2026 年 12 月</span>
+          <button type="button" class="cal-nav" id="calNext" aria-label="下个月">›</button>
+        </div>
+        <div class="cal-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="cal-quick">
+          <button type="button" data-quick="0">今天</button>
+          <button type="button" data-quick="1">昨天</button>
+          <button type="button" data-quick="2">前天</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="field">
+    <span class="field-label">备注（选填）</span>
+    <input class="select" id="memo" maxlength="60" placeholder="例如：早餐、地铁、工资到账">
+  </div>
+
+  <button class="primary" id="btnSave">
+    <svg class="ic"><use href="#i-check" xlink:href="#i-check"></use></svg>保存这笔账
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/*__LEDGER__*/
+</script>
+<script>
+/*__PAGE__*/
+</script>
+</body>
+</html>
